@@ -61,7 +61,7 @@ export async function renderQrPosterPng(opts: QrPosterOptions): Promise<string> 
   const steps = [
     '1. Bật Vị trí (GPS) trên điện thoại khi đứng tại xưởng.',
     '2. Mở Camera điện thoại hoặc Zalo quét mã QR phía trên.',
-    '3. Bấm nút xác nhận Vào ca (lúc đến) hoặc Tan ca (lúc về).',
+    '3. Hệ thống tự động ghi nhận Vào ca (lúc đến) hoặc Tan ca (lúc về).',
   ]
   ctx.textAlign = 'left'
   ctx.font = font(20, 500)

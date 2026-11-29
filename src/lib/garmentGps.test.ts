@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  evaluateCheckinZone,
   extractQrToken,
   formatWorkedMinutes,
   haversineMeters,
+  mapAttendanceErrorMessage,
   minutesToHours,
+  OUT_OF_AREA_MESSAGE,
   parseGoogleMapInput,
 } from './garmentGps'
 
@@ -63,5 +66,27 @@ describe('haversineMeters & giờ công', () => {
     expect(extractQrToken('/checkin?k=token_9876543210_xyz')).toBe('token_9876543210_xyz')
     expect(extractQrToken('rawtoken1234567890abcdef')).toBe('rawtoken1234567890abcdef')
     expect(extractQrToken('ngan')).toBeNull()
+  })
+
+  it('kiểm tra phạm vi chấm công và chuẩn hoá thông báo ngoài khu vực', () => {
+    const workshop = { lat: 10.762622, lng: 106.660172 }
+    const inside = { lat: 10.7629, lng: 106.6602 }
+    const outside = { lat: 10.765, lng: 106.6602 }
+
+    expect(evaluateCheckinZone(workshop, inside, 30, 100, 200)).toMatchObject({ allowed: true, reason: 'ok' })
+    expect(evaluateCheckinZone(workshop, outside, 30, 100, 200)).toMatchObject({
+      allowed: false,
+      reason: 'out_of_area',
+    })
+    expect(evaluateCheckinZone(workshop, inside, 350, 100, 200)).toMatchObject({
+      allowed: false,
+      reason: 'out_of_area',
+    })
+
+    expect(mapAttendanceErrorMessage('Vị trí không hợp lệ: bạn đang cách xưởng 320m')).toBe(OUT_OF_AREA_MESSAGE)
+    expect(mapAttendanceErrorMessage('Tín hiệu định vị đang sai số quá lớn (±350m)')).toBe(OUT_OF_AREA_MESSAGE)
+    expect(mapAttendanceErrorMessage('Bạn vừa chấm công xong, vui lòng đợi ít nhất 2 phút trước khi quét tiếp')).toContain(
+      '2 phút',
+    )
   })
 })

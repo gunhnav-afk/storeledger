@@ -108,3 +108,30 @@ export function extractQrToken(scanned: string): string | null {
 export function currentIsoTimestamp(): string {
   return new Date().toISOString()
 }
+
+export const OUT_OF_AREA_MESSAGE = 'Bạn không thể chấm công tại khu vực này'
+
+// Đánh giá vị trí hiện tại có nằm trong phạm vi chấm công hợp lệ của xưởng hay không
+export function evaluateCheckinZone(
+  workshop: GeoPoint,
+  current: GeoPoint,
+  accuracyMeters: number,
+  allowedRadiusM: number,
+  maxAccuracyM: number,
+): { allowed: boolean; meters: number; reason: 'ok' | 'out_of_area' } {
+  const meters = Math.round(haversineMeters(workshop, current))
+  const allowed = meters <= allowedRadiusM && accuracyMeters <= maxAccuracyM
+  return {
+    allowed,
+    meters,
+    reason: allowed ? 'ok' : 'out_of_area',
+  }
+}
+
+// Chuẩn hoá thông báo lỗi định vị từ backend thành thông báo thống nhất trên UI
+export function mapAttendanceErrorMessage(raw: string): string {
+  if (/vị trí không hợp lệ|tín hiệu định vị|toạ độ gps|tọa độ gps|không thể chấm công/i.test(raw)) {
+    return OUT_OF_AREA_MESSAGE
+  }
+  return raw
+}
