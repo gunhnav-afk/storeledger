@@ -43,13 +43,27 @@ function currentTimestampMs(): number {
   return Date.now()
 }
 
+function getLocationUnlockHint(): string {
+  if (typeof navigator === 'undefined') {
+    return 'Hãy bật quyền Vị trí trong cài đặt trình duyệt rồi tải lại trang.'
+  }
+  const ua = navigator.userAgent || ''
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    return 'Trên iPhone: bấm biểu tượng bên trái thanh địa chỉ để cho phép Vị trí, hoặc vào Cài đặt → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari → chọn "Khi dùng ứng dụng", rồi bấm Tải lại trang.'
+  }
+  if (/Android/i.test(ua)) {
+    return 'Trên Android: bấm biểu tượng bên trái thanh địa chỉ → Quyền → Vị trí → Cho phép (và bật Định vị trên máy), rồi bấm Kiểm tra lại.'
+  }
+  return 'Bấm biểu tượng bên trái thanh địa chỉ trình duyệt → bật quyền Vị trí, rồi bấm Tải lại trang.'
+}
+
 // Lấy toạ độ GPS 2 tầng (GNSS chính xác -> fallback Wi-Fi/trạm phát sóng) kèm hẹn giờ cứng chống treo WebView
 function acquireBrowserGps(onDone: (next: GpsState) => void): () => void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     onDone({
       status: 'error',
       code: 'unavailable',
-      message: 'Thiết bị hoặc trình duyệt này không hỗ trợ định vị GPS.',
+      message: 'Thiết bị hoặc trình duyệt này không hỗ trợ định vị vị trí.',
     })
     return () => {}
   }
@@ -66,7 +80,7 @@ function acquireBrowserGps(onDone: (next: GpsState) => void): () => void {
     finish({
       status: 'error',
       code: 'timeout',
-      message: 'Chưa nhận được tín hiệu vị trí. Hãy bật Vị trí trên điện thoại rồi bấm Kiểm tra lại.',
+      message: 'Chưa lấy được vị trí hiện tại. Hãy bật Định vị trên điện thoại rồi bấm Kiểm tra lại.',
     })
   }, 9500)
 
@@ -86,8 +100,7 @@ function acquireBrowserGps(onDone: (next: GpsState) => void): () => void {
         finish({
           status: 'error',
           code: 'denied',
-          message:
-            'Bạn đã chặn quyền Vị trí. Hãy bấm biểu tượng ổ khoá trên thanh địa chỉ trình duyệt, bật quyền Vị trí rồi bấm Kiểm tra lại.',
+          message: getLocationUnlockHint(),
         })
         return
       }
@@ -99,14 +112,13 @@ function acquireBrowserGps(onDone: (next: GpsState) => void): () => void {
             finish({
               status: 'error',
               code: 'denied',
-              message:
-                'Bạn đã chặn quyền Vị trí. Hãy bấm biểu tượng ổ khoá trên thanh địa chỉ trình duyệt, bật quyền Vị trí rồi bấm Kiểm tra lại.',
+              message: getLocationUnlockHint(),
             })
           } else {
             finish({
               status: 'error',
               code: 'unavailable',
-              message: 'Chưa lấy được tín hiệu định vị. Hãy bật GPS trên điện thoại rồi bấm Kiểm tra lại.',
+              message: 'Chưa lấy được vị trí hiện tại. Hãy bật Định vị trên điện thoại rồi bấm Kiểm tra lại.',
             })
           }
         },
@@ -229,8 +241,7 @@ export function CheckinPage() {
               setGps({
                 status: 'error',
                 code: 'denied',
-                message:
-                  'Bạn đã chặn quyền Vị trí. Hãy bấm biểu tượng ổ khoá trên thanh địa chỉ trình duyệt, bật quyền Vị trí rồi bấm Kiểm tra lại.',
+                message: getLocationUnlockHint(),
               })
             }
           }
@@ -381,6 +392,17 @@ export function CheckinPage() {
 
   const handleEnableGpsClick = () => {
     setFeedback(null)
+    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((status) => {
+          setPermState(status.state)
+          if (status.state === 'denied') {
+            toast.error('Trình duyệt đang chặn Vị trí. Hãy mở quyền Vị trí theo hướng dẫn rồi bấm Tải lại trang.')
+          }
+        })
+        .catch(() => {})
+    }
     locateNow({ silentIfFresh: false })
   }
 
@@ -460,16 +482,18 @@ export function CheckinPage() {
             {/* Trạng thái quyền & khu vực chấm công */}
             {isGpsBlocked ? (
               <div className="tb-gps-status bad">
-                <div>
-                  <strong style={{ display: 'block' }}>Bắt buộc cho phép Vị trí GPS để chấm công</strong>
-                  <span style={{ fontSize: 12.5 }}>
-                    Bấm biểu tượng ổ khoá trên thanh địa chỉ trình duyệt → cho phép <strong>Vị trí</strong> và bật định
-                    vị trên điện thoại, sau đó bấm Kiểm tra lại.
-                  </span>
+                <div style={{ width: '100%' }}>
+                  <strong style={{ display: 'block', marginBottom: 4 }}>Trình duyệt đang tắt quyền Vị trí</strong>
+                  <span style={{ fontSize: 13, lineHeight: 1.45, display: 'block' }}>{getLocationUnlockHint()}</span>
                 </div>
-                <button type="button" onClick={handleEnableGpsClick}>
-                  Kiểm tra lại
-                </button>
+                <div className="tb-inline-actions">
+                  <button type="button" onClick={handleEnableGpsClick}>
+                    Kiểm tra lại
+                  </button>
+                  <button type="button" className="primary" onClick={() => window.location.reload()}>
+                    Tải lại trang
+                  </button>
+                </div>
               </div>
             ) : gps.status === 'locating' ? (
               <div className="tb-gps-status">
@@ -507,9 +531,9 @@ export function CheckinPage() {
             ) : (
               <div className="tb-gps-status warn">
                 <div>
-                  <strong style={{ display: 'block' }}>Bắt buộc cho phép Vị trí GPS</strong>
+                  <strong style={{ display: 'block', marginBottom: 4 }}>Cho phép truy cập Vị trí để chấm công</strong>
                   <span style={{ fontSize: 12.5 }}>
-                    Hệ thống cần xác nhận bạn đang đứng tại xưởng trước khi quét mã QR
+                    Bấm nút bên dưới và chọn <strong>Cho phép</strong> khi điện thoại hỏi quyền Vị trí
                   </span>
                 </div>
               </div>
@@ -519,7 +543,7 @@ export function CheckinPage() {
             {!isGpsReady && !isGpsBlocked && gps.status !== 'locating' && (
               <button type="button" className="primary tb-big-btn" onClick={handleEnableGpsClick}>
                 <Icon name="check" size={16} />
-                <span>Cho phép vị trí GPS</span>
+                <span>Bật vị trí chấm công</span>
               </button>
             )}
 
