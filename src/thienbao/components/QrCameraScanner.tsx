@@ -283,61 +283,78 @@ export function QrCameraScanner({
     }
   }
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
-    <div className="tb-scanner-panel">
-      <div className="tb-toolbar" style={{ marginBottom: 8 }}>
-        <strong style={{ fontSize: 13.5 }}>Đưa mã QR tại xưởng vào khung hình</strong>
-        <button type="button" className="tb-ghost" onClick={onClose}>
-          Đóng
-        </button>
-      </div>
-
-      {camError ? (
-        <p className="error" style={{ marginBottom: 12 }}>
-          {camError}
-        </p>
-      ) : (
-        <div className="tb-scanner-box">
-          <video
-            ref={videoRef}
-            autoPlay
-            muted
-            playsInline
-            poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340'%3E%3Crect width='100%25' height='100%25' fill='%230e1014'/%3E%3C/svg%3E"
-            className="tb-scanner-video"
-          />
-          <div className="tb-scanner-guide" aria-hidden="true" />
-          {starting && <div className="tb-scanner-status">Đang kết nối camera…</div>}
+    <div
+      className="tb-scanner-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Máy quét mã QR chấm công"
+      onClick={onClose}
+    >
+      <div className="tb-scanner-dialog" onClick={(e) => e.stopPropagation()}>
+        <div className="tb-scanner-head">
+          <h3>Đưa mã QR vào khung hình</h3>
+          <button type="button" onClick={onClose}>
+            <Icon name="close" size={16} />
+            <span>Đóng</span>
+          </button>
         </div>
-      )}
 
-      {photoError && (
-        <p className="error" style={{ marginTop: 8 }}>
-          {photoError}
-        </p>
-      )}
-
-      <div className="tb-scanner-actions">
         {camError ? (
-          <button type="button" onClick={retryCamera}>
-            <span>Thử mở lại camera</span>
-          </button>
+          <p className="error" style={{ margin: 0 }}>
+            {camError}
+          </p>
         ) : (
-          <button type="button" onClick={switchCamera}>
-            <span>Đổi camera</span>
-          </button>
+          <div className="tb-scanner-box">
+            <video
+              ref={videoRef}
+              autoPlay
+              muted
+              playsInline
+              poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340'%3E%3Crect width='100%25' height='100%25' fill='%230e1014'/%3E%3C/svg%3E"
+              className="tb-scanner-video"
+            />
+            <div className="tb-scanner-guide" aria-hidden="true" />
+            {starting && <div className="tb-scanner-status">Đang kết nối camera…</div>}
+          </div>
         )}
-        <button type="button" onClick={() => fileInputRef.current?.click()}>
-          <Icon name="qr" size={16} />
-          <span>Chọn ảnh QR</span>
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={onPickImage}
-          style={{ display: 'none' }}
-        />
+
+        {photoError && (
+          <p className="error" style={{ margin: 0 }}>
+            {photoError}
+          </p>
+        )}
+
+        <div className="tb-scanner-actions">
+          {camError ? (
+            <button type="button" onClick={retryCamera}>
+              <span>Thử mở lại camera</span>
+            </button>
+          ) : (
+            <button type="button" onClick={switchCamera}>
+              <span>Đổi camera</span>
+            </button>
+          )}
+          <button type="button" onClick={() => fileInputRef.current?.click()}>
+            <Icon name="qr" size={16} />
+            <span>Chọn ảnh QR</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={onPickImage}
+            style={{ display: 'none' }}
+          />
+        </div>
       </div>
     </div>
   )

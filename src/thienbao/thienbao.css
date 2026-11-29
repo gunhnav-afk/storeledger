@@ -7,6 +7,7 @@
   --tb-surface-2: #eff1f5;
   --tb-qr-paper: #fcfcfd;
   --tb-scanner-bg: #0e1014;
+  --tb-backdrop: rgba(10, 12, 16, 0.78);
   --tb-border: rgba(17, 24, 39, 0.09);
   --tb-border-strong: rgba(17, 24, 39, 0.16);
   --tb-text-h: #14161a;
@@ -16,11 +17,11 @@
   --tb-accent-hover: #1a3fa8;
   --tb-accent-text: #fafbfd;
   --tb-accent-ink: #1e4dd4;
-  --tb-accent-soft: rgba(30, 77, 212, 0.08);
+  --tb-accent-soft: rgba(30, 77, 212, 0.09);
   --tb-btn-highlight: rgba(250, 251, 253, 0.14);
   --tb-danger: #d92828;
-  --tb-ok-bg: rgba(24, 130, 64, 0.1);
-  --tb-ok-fg: #188240;
+  --tb-ok-bg: rgba(30, 77, 212, 0.09);
+  --tb-ok-fg: #1e4dd4;
   --tb-low-bg: rgba(182, 85, 12, 0.12);
   --tb-low-fg: #b6550c;
   --tb-out-bg: rgba(186, 32, 32, 0.1);
@@ -44,8 +45,8 @@
     --tb-accent-ink: #5b9df6;
     --tb-accent-soft: rgba(52, 116, 235, 0.14);
     --tb-danger: #eb4848;
-    --tb-ok-bg: rgba(76, 195, 138, 0.14);
-    --tb-ok-fg: #4cc38a;
+    --tb-ok-bg: rgba(52, 116, 235, 0.14);
+    --tb-ok-fg: #5b9df6;
     --tb-low-bg: rgba(247, 189, 40, 0.14);
     --tb-low-fg: #f7bd28;
     --tb-out-bg: rgba(229, 72, 77, 0.14);
@@ -69,15 +70,38 @@
   --tb-accent-ink: #5b9df6;
   --tb-accent-soft: rgba(52, 116, 235, 0.14);
   --tb-danger: #eb4848;
-  --tb-ok-bg: rgba(76, 195, 138, 0.14);
-  --tb-ok-fg: #4cc38a;
+  --tb-ok-bg: rgba(52, 116, 235, 0.14);
+  --tb-ok-fg: #5b9df6;
   --tb-low-bg: rgba(247, 189, 40, 0.14);
   --tb-low-fg: #f7bd28;
   --tb-out-bg: rgba(229, 72, 77, 0.14);
   --tb-out-fg: #f57373;
 }
 
+/* Đồng bộ toàn bộ phần tử ngoài .tb-root (Toast, Confirm Modal, DatePicker) theo bảng màu Thiên Bảo */
 :root:has(.tb-root) {
+  --bg: var(--tb-bg);
+  --surface: var(--tb-surface);
+  --surface-2: var(--tb-surface-2);
+  --border: var(--tb-border);
+  --text-h: var(--tb-text-h);
+  --text: var(--tb-text);
+  --muted: var(--tb-muted);
+  --accent: var(--tb-accent);
+  --accent-hover: var(--tb-accent-hover);
+  --accent-text: var(--tb-accent-text);
+  --accent-soft: var(--tb-accent-soft);
+  --danger: var(--tb-danger);
+  --ok-bg: var(--tb-ok-bg);
+  --ok-fg: var(--tb-ok-fg);
+  --ux-surface: var(--tb-surface);
+  --ux-surface-2: var(--tb-surface-2);
+  --ux-ink: var(--tb-text-h);
+  --ux-ink-3: var(--tb-muted);
+  --ux-line: var(--tb-border-strong);
+  --ux-accent: var(--tb-accent);
+  --ux-mint: var(--tb-accent-ink);
+  --ux-danger: var(--tb-danger);
   background: var(--tb-bg);
   color: var(--tb-text);
 }
@@ -1179,16 +1203,46 @@
   font-size: 13.5px;
 }
 
-/* Scanner & Progress */
-.tb-scanner-panel {
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+/* Scanner Modal & Progress */
+.tb-scanner-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--tb-backdrop);
+}
+
+.tb-scanner-dialog {
+  width: 100%;
+  max-width: 400px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--tb-radius-card);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tb-scanner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tb-scanner-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
 }
 
 .tb-scanner-box {
   position: relative;
   width: 100%;
-  max-width: 340px;
   aspect-ratio: 1 / 1;
   margin: 0 auto;
   border-radius: var(--tb-radius-ctrl);
@@ -1209,7 +1263,7 @@
   inset: 36px;
   border: 2px solid var(--tb-accent-text);
   border-radius: 12px;
-  opacity: 0.55;
+  opacity: 0.65;
   pointer-events: none;
 }
 
@@ -1230,7 +1284,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 12px;
 }
 
 .tb-scanner-actions button {

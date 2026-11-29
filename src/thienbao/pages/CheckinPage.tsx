@@ -540,7 +540,7 @@ export function CheckinPage() {
               </div>
             )}
 
-            {/* Chưa cấp quyền GPS -> hiện nút bật GPS; có quyền GPS rồi -> hiện nút mở Camera quét QR */}
+            {/* Chưa cấp quyền GPS -> hiện nút bật GPS; trong vùng xưởng -> hiện nút mở Camera quét QR (Modal) */}
             {!isGpsReady && !isGpsBlocked && gps.status !== 'locating' && (
               <button type="button" className="primary tb-big-btn" onClick={handleEnableGpsClick}>
                 <Icon name="check" size={16} />
@@ -548,7 +548,7 @@ export function CheckinPage() {
               </button>
             )}
 
-            {isGpsReady && (
+            {isGpsReady && !isOutOfZone && (
               <button
                 type="button"
                 className="primary tb-big-btn"
@@ -556,19 +556,13 @@ export function CheckinPage() {
                 onClick={handleToggleScanner}
               >
                 <Icon name="qr" size={16} />
-                <span>
-                  {submitting
-                    ? 'Đang chấm công…'
-                    : scannerOpen
-                      ? 'Đóng máy quét'
-                      : 'Quét mã QR chấm công'}
-                </span>
+                <span>{submitting ? 'Đang chấm công…' : 'Quét mã QR chấm công'}</span>
               </button>
             )}
 
             {scannerOpen && <QrCameraScanner onDetected={onScannedCode} onClose={() => setScannerOpen(false)} />}
 
-            {feedback && (
+            {feedback && !(isOutOfZone && !feedback.ok && feedback.text === OUT_OF_AREA_MESSAGE) && (
               <p className={feedback.ok ? 'success' : 'error'} role={feedback.ok ? 'status' : 'alert'}>
                 {feedback.text}
               </p>
