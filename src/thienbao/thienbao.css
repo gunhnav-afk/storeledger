@@ -78,7 +78,8 @@
   --tb-out-fg: #f57373;
 }
 
-/* Đồng bộ toàn bộ phần tử ngoài .tb-root (Toast, Confirm Modal, DatePicker) theo bảng màu Thiên Bảo */
+/* Đồng bộ toàn bộ phần tử ngoài .tb-root (Toast, Confirm Modal, DatePicker, UpdateWatcher) theo bảng màu Thiên Bảo */
+:root[data-app='thienbao'],
 :root:has(.tb-root) {
   --bg: var(--tb-bg);
   --surface: var(--tb-surface);

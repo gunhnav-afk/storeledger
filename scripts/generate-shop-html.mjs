@@ -79,6 +79,7 @@ fs.writeFileSync(distShop, shopHtml, 'utf8')
 
 // 2. Thiên Bảo Clothes (thienbaoclothes.vercel.app - quản lý xưởng may & chấm công QR)
 const thienBaoHtml = rawHtml
+  .replace('<html lang="vi">', '<html lang="vi" data-app="thienbao">')
   .replace(
     /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg" \/>/,
     '<link rel="icon" type="image/svg+xml" href="/thienbao-logo.svg" />',

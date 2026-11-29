@@ -9,10 +9,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#256b40" />
     <script>
-      // Áp chế độ sáng / tối đã chọn trước khi trang hiện, tránh nháy màu
+      // Áp chế độ sáng / tối và scope domain trước khi trang hiện, tránh nháy màu
       try {
         var t = localStorage.getItem('web-nhap-lieu.theme')
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        var h = location.hostname
+        if (/thienbao/i.test(h)) {
+          document.documentElement.dataset.app = 'thienbao'
+        } else if (h === 'localhost' || h === '127.0.0.1' || h.endsWith('.localhost')) {
+          var q = new URLSearchParams(location.search).get('domain')
+          if (q === 'thienbao' || (!q && sessionStorage.getItem('web-nhap-lieu.dev-domain') === 'thienbao')) {
+            document.documentElement.dataset.app = 'thienbao'
+          }
+        }
       } catch (e) {}
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
