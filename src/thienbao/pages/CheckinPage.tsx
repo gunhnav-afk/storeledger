@@ -302,8 +302,9 @@ export function CheckinPage() {
   const monthStats = useMemo(() => {
     const rows = logs?.rows ?? []
     const days = new Set(rows.map((r) => r.work_date)).size
-    const totalMinutes = rows.reduce((sum, r) => sum + (r.worked_minutes || 0), 0)
-    return { days, totalMinutes }
+    const regularMinutes = rows.reduce((sum, r) => sum + (r.worked_minutes || 0), 0)
+    const overtimeMinutes = rows.reduce((sum, r) => sum + (r.overtime_minutes || 0), 0)
+    return { days, regularMinutes, overtimeMinutes, totalMinutes: regularMinutes + overtimeMinutes }
   }, [logs])
 
   const clearUrlToken = useCallback(() => {
@@ -449,8 +450,8 @@ export function CheckinPage() {
         <div className="tb-page-title-group">
           <h1>Quét QR chấm công</h1>
           <p className="tb-page-sub">
-            {config?.workshop_address || 'Xưởng may Thiên Bảo'} · Ca {config?.shift_start?.slice(0, 5)} đến{' '}
-            {config?.shift_end?.slice(0, 5)} ({config?.allowed_radius_m ?? 100}m)
+            {config?.workshop_address || 'Xưởng may Thiên Bảo'} · {config?.shift_name || 'Ca làm'}{' '}
+            {config?.shift_start?.slice(0, 5)} đến {config?.shift_end?.slice(0, 5)}
           </p>
         </div>
       </div>
@@ -594,7 +595,11 @@ export function CheckinPage() {
               <span className="tb-stat-value">{monthStats.days} ngày</span>
             </div>
             <div className="tb-stat">
-              <span className="tb-stat-label">Tổng giờ công đã chốt</span>
+              <span className="tb-stat-label">
+                {monthStats.overtimeMinutes > 0
+                  ? `Tổng giờ công (gồm ${formatWorkedMinutes(monthStats.overtimeMinutes)} tăng ca)`
+                  : 'Tổng giờ công đã chốt'}
+              </span>
               <span className="tb-stat-value">{formatWorkedMinutes(monthStats.totalMinutes)}</span>
             </div>
           </div>
@@ -611,9 +616,9 @@ export function CheckinPage() {
                 <thead>
                   <tr>
                     <th>Ngày</th>
+                    <th>Ca</th>
                     <th>Vào ca</th>
                     <th>Tan ca</th>
-                    <th>Định vị</th>
                     <th>Giờ công</th>
                     <th>Ghi chú</th>
                   </tr>
@@ -622,6 +627,7 @@ export function CheckinPage() {
                   {logs.rows.map((r) => (
                     <tr key={r.id}>
                       <td>{formatDate(r.work_date)}</td>
+                      <td className="muted">{r.shift_name || 'Ca chuẩn'}</td>
                       <td>{formatTimeVN(r.check_in_at)}</td>
                       <td>
                         {r.check_out_at ? (
@@ -630,9 +636,17 @@ export function CheckinPage() {
                           <span className="badge badge-low">Đang làm</span>
                         )}
                       </td>
-                      <td>{r.check_in_distance_m != null ? `${Math.round(r.check_in_distance_m)}m` : 'Thủ công'}</td>
                       <td>
-                        <strong>{r.check_out_at ? formatWorkedMinutes(r.worked_minutes) : '—'}</strong>
+                        <strong>
+                          {r.check_out_at || r.overtime_minutes > 0
+                            ? formatWorkedMinutes((r.worked_minutes || 0) + (r.overtime_minutes || 0))
+                            : '—'}
+                        </strong>
+                        {r.overtime_minutes > 0 && (
+                          <span className="muted" style={{ display: 'block', fontSize: 12 }}>
+                            +{formatWorkedMinutes(r.overtime_minutes)} tăng ca
+                          </span>
+                        )}
                       </td>
                       <td className="muted">{r.note ?? ''}</td>
                     </tr>

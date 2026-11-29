@@ -6,7 +6,8 @@ import { PasswordInput } from '../../components/PasswordInput'
 import { errorMessage } from '../../lib/format'
 import { tbSupabase } from '../supabase'
 import { useTbAuth } from '../auth'
-import type { TbDepartment, TbRole, TbStaffRow } from '../types'
+import { useWorkshop } from '../workshop'
+import type { TbDepartment, TbRole, TbStaffRow, TbWorkshopShift } from '../types'
 
 const DEPARTMENTS: TbDepartment[] = ['Cắt', 'May', 'Ủi', 'Đóng gói', 'Phụ xưởng', 'Quản lý']
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -25,11 +26,13 @@ async function invokeTbAdminUsers(body: Record<string, unknown>): Promise<Create
 
 export function WorkersPage() {
   const { session, isSuperAdmin } = useTbAuth()
+  const { reload: reloadWorkshop } = useWorkshop()
   const toast = useToast()
   const confirm = useConfirm()
   const prompt = usePrompt()
 
   const [list, setList] = useState<{ rows: TbStaffRow[]; error: string | null } | null>(null)
+  const [shifts, setShifts] = useState<TbWorkshopShift[]>([])
   const [version, setVersion] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
@@ -40,6 +43,7 @@ export function WorkersPage() {
     password: '',
     workerCode: '',
     department: 'May' as TbDepartment,
+    shiftId: '',
     role: 'staff' as TbRole,
     phone: '',
   })
@@ -51,18 +55,28 @@ export function WorkersPage() {
     fullName: string
     workerCode: string
     department: TbDepartment
+    shiftId: string
     role: TbRole
     phone: string
     note: string
   } | null>(null)
 
   const [pendingDept, setPendingDept] = useState<Record<string, TbDepartment>>({})
+  const [pendingShift, setPendingShift] = useState<Record<string, string>>({})
 
   useEffect(() => {
     let cancelled = false
     tbSupabase.rpc('workshop_list_staff').then(({ data, error }) => {
       if (!cancelled) setList({ rows: data ?? [], error: error ? errorMessage(error) : null })
     })
+    tbSupabase
+      .from('workshop_shifts')
+      .select('*')
+      .order('is_default', { ascending: false })
+      .order('start_time', { ascending: true })
+      .then(({ data }) => {
+        if (!cancelled && data) setShifts(data)
+      })
     return () => {
       cancelled = true
     }
@@ -72,11 +86,13 @@ export function WorkersPage() {
 
   const approveToWorkshop = async (row: TbStaffRow) => {
     const dept = pendingDept[row.user_id] ?? 'May'
+    const shiftId = pendingShift[row.user_id] ?? row.shift_id ?? ''
     setBusyId(row.user_id)
     const { error } = await tbSupabase.rpc('workshop_approve_user', {
       p_user_id: row.user_id,
       p_role: 'staff',
       p_department: dept,
+      p_shift_id: shiftId || null,
     })
     setBusyId(null)
     if (error) {
@@ -119,7 +135,7 @@ export function WorkersPage() {
 
     setCreating(true)
     try {
-      await invokeTbAdminUsers({
+      const res = await invokeTbAdminUsers({
         action: 'create',
         full_name: fullName,
         email,
@@ -129,6 +145,16 @@ export function WorkersPage() {
         worker_code: createForm.workerCode.trim() || null,
         phone: createForm.phone.trim() || null,
       })
+      if (res.user_id && createForm.shiftId) {
+        await tbSupabase.rpc('workshop_approve_user', {
+          p_user_id: res.user_id,
+          p_role: createForm.role,
+          p_department: createForm.department,
+          p_worker_code: createForm.workerCode.trim() || null,
+          p_phone: createForm.phone.trim() || null,
+          p_shift_id: createForm.shiftId,
+        })
+      }
       toast.success(`Đã tạo tài khoản cho ${fullName}`)
       setCreateForm({
         fullName: '',
@@ -136,6 +162,7 @@ export function WorkersPage() {
         password: '',
         workerCode: '',
         department: 'May',
+        shiftId: '',
         role: 'staff',
         phone: '',
       })
@@ -159,6 +186,7 @@ export function WorkersPage() {
       p_department: editing.department,
       p_phone: editing.phone.trim() || null,
       p_note: editing.note.trim() || null,
+      p_shift_id: editing.shiftId || null,
     })
     setBusyId(null)
     if (error) {
@@ -166,6 +194,7 @@ export function WorkersPage() {
       return
     }
     toast.success('Đã cập nhật hồ sơ nhân sự')
+    if (editing.userId === session?.user.id) reloadWorkshop()
     setEditing(null)
     reload()
   }
@@ -201,7 +230,7 @@ export function WorkersPage() {
       <div className="tb-page-head">
         <div className="tb-page-title-group">
           <h1>Nhân sự xưởng may</h1>
-          <p className="tb-page-sub">Duyệt tài khoản mới và phân tổ nhân sự xưởng</p>
+          <p className="tb-page-sub">Duyệt tài khoản, phân tổ và gán ca làm việc</p>
         </div>
         <button type="button" className="primary" onClick={() => setCreateOpen((o) => !o)}>
           <span>{createOpen ? 'Ẩn biểu mẫu' : 'Thêm nhân viên'}</span>
@@ -216,7 +245,7 @@ export function WorkersPage() {
               <span className="badge badge-low">{pendingRows.length}</span>
             </h2>
           </div>
-          <p className="tb-card-desc">Chọn tổ chuyên môn rồi bấm Duyệt để nhân viên có thể quét QR chấm công</p>
+          <p className="tb-card-desc">Chọn tổ và ca làm việc rồi bấm Duyệt tài khoản</p>
           <div className="tb-approval-list">
             {pendingRows.map((u) => (
               <div key={u.user_id} className="tb-approval-row">
@@ -240,6 +269,18 @@ export function WorkersPage() {
                     {DEPARTMENTS.map((d) => (
                       <option key={d} value={d}>
                         Tổ {d}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Chọn ca làm việc"
+                    value={pendingShift[u.user_id] ?? u.shift_id ?? ''}
+                    onChange={(e) => setPendingShift((prev) => ({ ...prev, [u.user_id]: e.target.value }))}
+                  >
+                    <option value="">Ca mặc định</option>
+                    {shifts.map((sh) => (
+                      <option key={sh.id} value={sh.id}>
+                        {sh.name} ({sh.start_time.slice(0, 5)}–{sh.end_time.slice(0, 5)})
                       </option>
                     ))}
                   </select>
@@ -327,13 +368,17 @@ export function WorkersPage() {
               </select>
             </label>
             <label>
-              <span className="tb-field-label">Vai trò</span>
+              <span className="tb-field-label">Ca làm việc</span>
               <select
-                value={createForm.role}
-                onChange={(e) => setCreateForm({ ...createForm, role: e.target.value as TbRole })}
+                value={createForm.shiftId}
+                onChange={(e) => setCreateForm({ ...createForm, shiftId: e.target.value })}
               >
-                <option value="staff">Nhân viên</option>
-                <option value="manager">Quản lý xưởng</option>
+                <option value="">Theo ca mặc định</option>
+                {shifts.map((sh) => (
+                  <option key={sh.id} value={sh.id}>
+                    {sh.name} ({sh.start_time.slice(0, 5)}–{sh.end_time.slice(0, 5)})
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -393,7 +438,7 @@ export function WorkersPage() {
               />
             </label>
           </div>
-          <div className="tb-grid-2">
+          <div className="tb-grid-3">
             <label>
               <span className="tb-field-label">Tổ chuyên môn</span>
               <select
@@ -403,6 +448,20 @@ export function WorkersPage() {
                 {DEPARTMENTS.map((d) => (
                   <option key={d} value={d}>
                     {d}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span className="tb-field-label">Ca làm việc</span>
+              <select
+                value={editing.shiftId}
+                onChange={(e) => setEditing({ ...editing, shiftId: e.target.value })}
+              >
+                <option value="">Theo ca mặc định</option>
+                {shifts.map((sh) => (
+                  <option key={sh.id} value={sh.id}>
+                    {sh.name} ({sh.start_time.slice(0, 5)}–{sh.end_time.slice(0, 5)})
                   </option>
                 ))}
               </select>
@@ -454,6 +513,7 @@ export function WorkersPage() {
                 <th>Nhân viên</th>
                 <th>Mã NV</th>
                 <th>Tổ</th>
+                <th>Ca làm</th>
                 <th>Điện thoại</th>
                 <th>Vai trò</th>
                 <th />
@@ -478,6 +538,7 @@ export function WorkersPage() {
                     </td>
                     <td>{u.worker_code || '—'}</td>
                     <td>{u.department}</td>
+                    <td>{u.shift_name ? u.shift_name : <span className="muted">Mặc định</span>}</td>
                     <td>{u.phone || '—'}</td>
                     <td>
                       {isRejected ? (
@@ -506,6 +567,7 @@ export function WorkersPage() {
                                 fullName: u.full_name ?? '',
                                 workerCode: u.worker_code ?? '',
                                 department: u.department,
+                                shiftId: u.shift_id ?? '',
                                 role: u.role,
                                 phone: u.phone ?? '',
                                 note: u.note ?? '',

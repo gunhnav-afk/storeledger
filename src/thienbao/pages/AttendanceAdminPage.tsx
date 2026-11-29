@@ -9,7 +9,15 @@ import { errorMessage, formatDate, monthEnd, monthStart, todayVN } from '../../l
 import { formatWorkedMinutes, minutesToHours } from '../../lib/garmentGps'
 import { tbSupabase } from '../supabase'
 import { useWorkshop } from '../workshop'
-import type { TbAttendanceLog, TbStaffRow } from '../types'
+import type { TbAttendanceLog, TbStaffRow, TbWorkshopShift } from '../types'
+
+const OVERTIME_PRESETS = [
+  { label: '0p', value: 0 },
+  { label: '+30p', value: 30 },
+  { label: '+1h', value: 60 },
+  { label: '+1h30p', value: 90 },
+  { label: '+2h', value: 120 },
+]
 
 function formatTimeInputVN(iso: string | null): string {
   if (!iso) return ''
@@ -25,7 +33,7 @@ function buildVnIso(dateStr: string, hhmm: string): string {
   return `${dateStr}T${hhmm}:00+07:00`
 }
 
-function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
+function DailyAttendanceTab({ staff, shifts }: { staff: TbStaffRow[]; shifts: TbWorkshopShift[] }) {
   const toast = useToast()
   const confirm = useConfirm()
   const { config } = useWorkshop()
@@ -36,8 +44,10 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({
     userId: '',
+    shiftId: '',
     checkIn: '07:30',
     checkOut: '17:00',
+    overtimeMinutes: '0',
     note: '',
   })
   const [saving, setSaving] = useState(false)
@@ -45,6 +55,7 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
 
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.user_id, s])), [staff])
   const approvedStaff = useMemo(() => staff.filter((s) => s.status === 'approved'), [staff])
+  const defaultShift = useMemo(() => shifts.find((s) => s.is_default) ?? shifts[0] ?? null, [shifts])
 
   useEffect(() => {
     let cancelled = false
@@ -65,32 +76,64 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
     const list = rows?.list ?? []
     const working = list.filter((r) => !r.check_out_at).length
     const done = list.filter((r) => Boolean(r.check_out_at)).length
-    const totalMinutes = list.reduce((sum, r) => sum + (r.worked_minutes || 0), 0)
+    const totalMinutes = list.reduce((sum, r) => sum + (r.worked_minutes || 0) + (r.overtime_minutes || 0), 0)
     return { working, done, totalMinutes }
   }, [rows])
 
   const startNewManual = () => {
+    const firstWorker = approvedStaff[0]
+    const shift = shifts.find((s) => s.id === firstWorker?.shift_id) ?? defaultShift
     setEditingId(null)
     setFormError(null)
     setForm({
-      userId: approvedStaff[0]?.user_id ?? '',
-      checkIn: '07:30',
-      checkOut: '17:00',
+      userId: firstWorker?.user_id ?? '',
+      shiftId: shift?.id ?? '',
+      checkIn: shift ? shift.start_time.slice(0, 5) : '07:30',
+      checkOut: shift ? shift.end_time.slice(0, 5) : '17:00',
+      overtimeMinutes: '0',
       note: '',
     })
     setShowManual(true)
   }
 
-  const startEditRow = (r: TbAttendanceLog) => {
+  const startEditRow = (r: TbAttendanceLog, focusOvertime = false) => {
+    const personShiftId = r.shift_id ?? staffMap.get(r.user_id)?.shift_id ?? defaultShift?.id ?? ''
     setEditingId(r.id)
     setFormError(null)
     setForm({
       userId: r.user_id,
+      shiftId: personShiftId,
       checkIn: formatTimeInputVN(r.check_in_at) || '07:30',
       checkOut: formatTimeInputVN(r.check_out_at),
+      overtimeMinutes: String(focusOvertime && !r.overtime_minutes ? 60 : r.overtime_minutes || 0),
       note: r.note ?? '',
     })
     setShowManual(true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const onSelectWorker = (userId: string) => {
+    const worker = staffMap.get(userId)
+    const shift = shifts.find((s) => s.id === worker?.shift_id) ?? defaultShift
+    setForm((prev) => ({
+      ...prev,
+      userId,
+      shiftId: shift?.id ?? prev.shiftId,
+      ...(editingId || !shift
+        ? {}
+        : { checkIn: shift.start_time.slice(0, 5), checkOut: shift.end_time.slice(0, 5) }),
+    }))
+  }
+
+  const onSelectShift = (shiftId: string) => {
+    const shift = shifts.find((s) => s.id === shiftId)
+    setForm((prev) => ({
+      ...prev,
+      shiftId,
+      ...(editingId || !shift
+        ? {}
+        : { checkIn: shift.start_time.slice(0, 5), checkOut: shift.end_time.slice(0, 5) }),
+    }))
   }
 
   const saveManual = async () => {
@@ -103,6 +146,8 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
     if (checkOutIso && checkOutIso <= checkInIso) {
       return setFormError('Giờ tan ca phải sau giờ vào ca')
     }
+    const otMin = Math.max(0, Math.round(Number(form.overtimeMinutes) || 0))
+    if (otMin > 1440) return setFormError('Số phút tăng ca tối đa 1440 phút')
 
     setSaving(true)
     const { error } = await tbSupabase.rpc('admin_upsert_attendance', {
@@ -112,11 +157,13 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
       p_check_in_at: checkInIso,
       p_check_out_at: checkOutIso,
       p_note: form.note.trim() || null,
+      p_shift_id: form.shiftId || null,
+      p_overtime_minutes: otMin,
     })
     setSaving(false)
     if (error) return setFormError(errorMessage(error))
 
-    toast.success(editingId ? 'Đã cập nhật giờ chấm công' : 'Đã thêm chấm công bù')
+    toast.success(editingId ? 'Đã cập nhật giờ công và tăng ca' : 'Đã thêm chấm công bù')
     setShowManual(false)
     setEditingId(null)
     setVersion((v) => v + 1)
@@ -165,7 +212,7 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
           <span className="tb-stat-value">{stats.done} lượt</span>
         </div>
         <div className="tb-stat">
-          <span className="tb-stat-label">Tổng giờ công đã chốt</span>
+          <span className="tb-stat-label">Tổng giờ công (gồm tăng ca)</span>
           <span className="tb-stat-value">{formatWorkedMinutes(stats.totalMinutes)}</span>
         </div>
       </div>
@@ -185,7 +232,7 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
             <span>In bảng QR</span>
           </Link>
           <button type="button" className="primary" onClick={startNewManual}>
-            <span>Chấm công bù</span>
+            <span>Chấm công bù / Tăng ca</span>
           </button>
         </div>
       </div>
@@ -194,16 +241,16 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
         <div className="card form" style={{ marginBottom: 16 }}>
           <div className="tb-toolbar" style={{ marginBottom: 0 }}>
             <h2>
-              {editingId ? 'Sửa giờ chấm công' : 'Chấm công bù'} · {formatDate(date)}
+              {editingId ? 'Sửa giờ công & Tăng ca' : 'Chấm công bù'} · {formatDate(date)}
             </h2>
             <button type="button" className="tb-ghost" onClick={() => setShowManual(false)}>
               Đóng
             </button>
           </div>
-          <div className="tb-grid-3">
+          <div className="tb-grid-4">
             <label>
               <span className="tb-field-label">Nhân viên</span>
-              <select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+              <select value={form.userId} onChange={(e) => onSelectWorker(e.target.value)}>
                 <option value="">Chọn nhân viên</option>
                 {approvedStaff.map((s) => (
                   <option key={s.user_id} value={s.user_id}>
@@ -213,23 +260,62 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
               </select>
             </label>
             <label>
+              <span className="tb-field-label">Ca làm việc</span>
+              <select value={form.shiftId} onChange={(e) => onSelectShift(e.target.value)}>
+                <option value="">Ca mặc định</option>
+                {shifts.map((sh) => (
+                  <option key={sh.id} value={sh.id}>
+                    {sh.name} ({sh.start_time.slice(0, 5)}–{sh.end_time.slice(0, 5)})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
               <span className="tb-field-label">Giờ vào ca</span>
               <input type="time" value={form.checkIn} onChange={(e) => setForm({ ...form, checkIn: e.target.value })} />
             </label>
             <label>
-              <span className="tb-field-label">Giờ tan ca (để trống nếu đang làm)</span>
+              <span className="tb-field-label">Giờ tan ca</span>
               <input type="time" value={form.checkOut} onChange={(e) => setForm({ ...form, checkOut: e.target.value })} />
             </label>
           </div>
-          <label>
-            <span className="tb-field-label">Ghi chú điều chỉnh</span>
-            <input
-              type="text"
-              placeholder="Quên quét lúc về, điện thoại hết pin…"
-              value={form.note}
-              onChange={(e) => setForm({ ...form, note: e.target.value })}
-            />
-          </label>
+
+          <div className="tb-grid-2">
+            <div className="tb-field">
+              <span className="tb-field-label">Tăng ca cộng thêm (phút)</span>
+              <div className="tb-inline-actions">
+                <input
+                  type="number"
+                  min={0}
+                  max={1440}
+                  step={15}
+                  style={{ width: 100 }}
+                  value={form.overtimeMinutes}
+                  onChange={(e) => setForm({ ...form, overtimeMinutes: e.target.value })}
+                />
+                {OVERTIME_PRESETS.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    className={Number(form.overtimeMinutes) === p.value ? 'primary' : undefined}
+                    onClick={() => setForm({ ...form, overtimeMinutes: String(p.value) })}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label>
+              <span className="tb-field-label">Ghi chú tăng ca / điều chỉnh</span>
+              <input
+                type="text"
+                placeholder="Ở lại tăng ca hàng gấp, quên quét lúc về…"
+                value={form.note}
+                onChange={(e) => setForm({ ...form, note: e.target.value })}
+              />
+            </label>
+          </div>
+
           {formError && <p className="error">{formError}</p>}
           <div className="tb-inline-actions">
             <button type="button" className="primary" disabled={saving} onClick={saveManual}>
@@ -255,10 +341,11 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
               <tr>
                 <th>Nhân viên</th>
                 <th>Tổ</th>
+                <th>Ca làm</th>
                 <th>Vào ca</th>
                 <th>Tan ca</th>
-                <th>Định vị</th>
                 <th>Giờ công</th>
+                <th>Tăng ca</th>
                 <th>Ghi chú</th>
                 <th />
               </tr>
@@ -266,6 +353,7 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
             <tbody>
               {rows.list.map((r) => {
                 const info = staffMap.get(r.user_id)
+                const totalMin = (r.worked_minutes || 0) + (r.overtime_minutes || 0)
                 return (
                   <tr key={r.id}>
                     <td>
@@ -273,6 +361,7 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
                       {info?.worker_code && <span className="muted"> · {info.worker_code}</span>}
                     </td>
                     <td>{info?.department ?? '—'}</td>
+                    <td className="muted">{r.shift_name || info?.shift_name || 'Ca chuẩn'}</td>
                     <td>{formatTimeInputVN(r.check_in_at)}</td>
                     <td>
                       {r.check_out_at ? (
@@ -282,18 +371,21 @@ function DailyAttendanceTab({ staff }: { staff: TbStaffRow[] }) {
                       )}
                     </td>
                     <td>
-                      {r.source === 'manual'
-                        ? 'Thủ công'
-                        : r.check_in_distance_m != null
-                          ? `${Math.round(r.check_in_distance_m)}m`
-                          : 'QR'}
+                      <strong>{r.check_out_at || r.overtime_minutes > 0 ? formatWorkedMinutes(totalMin) : '—'}</strong>
                     </td>
                     <td>
-                      <strong>{r.check_out_at ? formatWorkedMinutes(r.worked_minutes) : '—'}</strong>
+                      {r.overtime_minutes > 0 ? (
+                        <span className="badge badge-ok">+{formatWorkedMinutes(r.overtime_minutes)}</span>
+                      ) : (
+                        <span className="muted">0p</span>
+                      )}
                     </td>
                     <td className="muted">{r.note ?? ''}</td>
                     <td className="actions">
-                      <button type="button" className="link" onClick={() => startEditRow(r)}>
+                      <button type="button" className="link" onClick={() => startEditRow(r, true)}>
+                        + Tăng ca
+                      </button>
+                      <button type="button" className="link" onClick={() => startEditRow(r, false)}>
                         Sửa
                       </button>
                       <button type="button" className="link danger" onClick={() => removeRow(r)}>
@@ -339,18 +431,36 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
   const summary = useMemo(() => {
     const byUser = new Map<
       string,
-      { userId: string; days: Set<string>; sessions: number; openSessions: number; totalMinutes: number }
+      {
+        userId: string
+        days: Set<string>
+        sessions: number
+        openSessions: number
+        regularMinutes: number
+        overtimeMinutes: number
+        totalMinutes: number
+      }
     >()
     for (const r of data?.list ?? []) {
       let entry = byUser.get(r.user_id)
       if (!entry) {
-        entry = { userId: r.user_id, days: new Set(), sessions: 0, openSessions: 0, totalMinutes: 0 }
+        entry = {
+          userId: r.user_id,
+          days: new Set(),
+          sessions: 0,
+          openSessions: 0,
+          regularMinutes: 0,
+          overtimeMinutes: 0,
+          totalMinutes: 0,
+        }
         byUser.set(r.user_id, entry)
       }
       entry.days.add(r.work_date)
       entry.sessions += 1
       if (!r.check_out_at) entry.openSessions += 1
-      entry.totalMinutes += r.worked_minutes || 0
+      entry.regularMinutes += r.worked_minutes || 0
+      entry.overtimeMinutes += r.overtime_minutes || 0
+      entry.totalMinutes += (r.worked_minutes || 0) + (r.overtime_minutes || 0)
     }
     return [...byUser.values()].sort((a, b) => b.totalMinutes - a.totalMinutes)
   }, [data])
@@ -362,8 +472,11 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
         'Mã NV': s?.worker_code ?? '',
         'Họ tên': s?.full_name || s?.email || row.userId,
         'Tổ / Bộ phận': s?.department ?? '',
+        'Ca mặc định': s?.shift_name ?? 'Ca chuẩn',
         'Số ngày đi làm': row.days.size,
         'Số ca chưa tan': row.openSessions,
+        'Giờ ca chính (giờ)': minutesToHours(row.regularMinutes),
+        'Giờ tăng ca (giờ)': minutesToHours(row.overtimeMinutes),
         'Tổng giờ công (giờ)': minutesToHours(row.totalMinutes),
         'Hiển thị giờ phút': formatWorkedMinutes(row.totalMinutes),
       }
@@ -376,10 +489,12 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
         'Mã NV': s?.worker_code ?? '',
         'Họ tên': s?.full_name || s?.email || r.user_id,
         Tổ: s?.department ?? '',
+        'Ca làm': r.shift_name ?? s?.shift_name ?? 'Ca chuẩn',
         'Vào ca': formatTimeInputVN(r.check_in_at),
         'Tan ca': formatTimeInputVN(r.check_out_at),
-        'Số giờ công': minutesToHours(r.worked_minutes),
-        'Khoảng cách GPS (m)': r.check_in_distance_m ?? '',
+        'Giờ ca (giờ)': minutesToHours(r.worked_minutes),
+        'Tăng ca (giờ)': minutesToHours(r.overtime_minutes),
+        'Tổng giờ (giờ)': minutesToHours((r.worked_minutes || 0) + (r.overtime_minutes || 0)),
         Nguồn: r.source === 'manual' ? 'Thủ công' : 'QR + GPS',
         'Ghi chú': r.note ?? '',
       }
@@ -416,11 +531,12 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
             <thead>
               <tr>
                 <th>Nhân viên</th>
-                <th>Tổ</th>
+                <th>Tổ & Ca</th>
                 <th>Số ngày làm</th>
-                <th>Trạng thái ca</th>
+                <th>Giờ ca</th>
+                <th>Tăng ca</th>
                 <th>Tổng giờ công</th>
-                <th>Quy đổi giờ</th>
+                <th>Trạng thái</th>
               </tr>
             </thead>
             <tbody>
@@ -432,8 +548,23 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
                       <strong>{s?.full_name || s?.email || row.userId.slice(0, 8)}</strong>
                       {s?.worker_code && <span className="muted"> · {s.worker_code}</span>}
                     </td>
-                    <td>{s?.department ?? '—'}</td>
+                    <td>
+                      {s?.department ?? '—'}
+                      {s?.shift_name && <span className="muted"> · {s.shift_name}</span>}
+                    </td>
                     <td>{row.days.size} ngày</td>
+                    <td>{formatWorkedMinutes(row.regularMinutes)}</td>
+                    <td>
+                      {row.overtimeMinutes > 0 ? (
+                        <span className="badge badge-ok">+{formatWorkedMinutes(row.overtimeMinutes)}</span>
+                      ) : (
+                        <span className="muted">0p</span>
+                      )}
+                    </td>
+                    <td>
+                      <strong>{formatWorkedMinutes(row.totalMinutes)}</strong>{' '}
+                      <span className="muted">({minutesToHours(row.totalMinutes)}h)</span>
+                    </td>
                     <td>
                       {row.openSessions > 0 ? (
                         <span className="badge badge-low">{row.openSessions} ca thiếu giờ ra</span>
@@ -441,10 +572,6 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
                         <span className="badge badge-ok">Đầy đủ</span>
                       )}
                     </td>
-                    <td>
-                      <strong>{formatWorkedMinutes(row.totalMinutes)}</strong>
-                    </td>
-                    <td>{minutesToHours(row.totalMinutes)} giờ</td>
                   </tr>
                 )
               })}
@@ -456,8 +583,251 @@ function TimesheetSummaryTab({ staff }: { staff: TbStaffRow[] }) {
   )
 }
 
+function ShiftsManagerTab({
+  shifts,
+  onChanged,
+}: {
+  shifts: TbWorkshopShift[]
+  onChanged: () => void
+}) {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const { reload: reloadConfig } = useWorkshop()
+
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [name, setName] = useState('')
+  const [startTime, setStartTime] = useState('07:30')
+  const [endTime, setEndTime] = useState('17:00')
+  const [hasBreak, setHasBreak] = useState(false)
+  const [breakStart, setBreakStart] = useState('11:30')
+  const [breakEnd, setBreakEnd] = useState('12:30')
+  const [saving, setSaving] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const openCreate = () => {
+    setEditingId(null)
+    setErr(null)
+    setName('')
+    setStartTime('17:30')
+    setEndTime('21:30')
+    setHasBreak(false)
+    setBreakStart('11:30')
+    setBreakEnd('12:30')
+    setFormOpen(true)
+  }
+
+  const openEdit = (sh: TbWorkshopShift) => {
+    setEditingId(sh.id)
+    setErr(null)
+    setName(sh.name)
+    setStartTime(sh.start_time.slice(0, 5))
+    setEndTime(sh.end_time.slice(0, 5))
+    setHasBreak(Boolean(sh.break_start && sh.break_end))
+    setBreakStart((sh.break_start ?? '11:30').slice(0, 5))
+    setBreakEnd((sh.break_end ?? '12:30').slice(0, 5))
+    setFormOpen(true)
+  }
+
+  const saveShift = async () => {
+    setErr(null)
+    const cleanName = name.trim()
+    if (!cleanName) return setErr('Nhập tên ca làm việc (ví dụ: Ca sáng, Ca tối)')
+    if (!startTime || !endTime) return setErr('Nhập giờ vào ca và giờ tan ca')
+    if (hasBreak && (!breakStart || !breakEnd || breakEnd <= breakStart)) {
+      return setErr('Giờ kết thúc nghỉ trưa phải sau giờ bắt đầu nghỉ')
+    }
+
+    const payload = {
+      name: cleanName,
+      start_time: startTime,
+      end_time: endTime,
+      break_start: hasBreak ? breakStart : null,
+      break_end: hasBreak ? breakEnd : null,
+    }
+
+    setSaving(true)
+    const { error } = editingId
+      ? await tbSupabase.from('workshop_shifts').update(payload).eq('id', editingId)
+      : await tbSupabase.from('workshop_shifts').insert(payload)
+    setSaving(false)
+
+    if (error) {
+      setErr(/duplicate|unique/i.test(error.message) ? `Ca "${cleanName}" đã tồn tại` : errorMessage(error))
+      return
+    }
+
+    toast.success(editingId ? `Đã cập nhật ${cleanName}` : `Đã thêm ${cleanName}`)
+    setFormOpen(false)
+    setEditingId(null)
+    onChanged()
+    reloadConfig()
+  }
+
+  const setDefaultShift = async (sh: TbWorkshopShift) => {
+    const { error } = await tbSupabase.rpc('workshop_set_default_shift', { p_shift_id: sh.id })
+    if (error) {
+      toast.error(errorMessage(error))
+      return
+    }
+    toast.success(`Đã đặt "${sh.name}" làm ca mặc định của xưởng`)
+    onChanged()
+    reloadConfig()
+  }
+
+  const removeShift = async (sh: TbWorkshopShift) => {
+    if (sh.is_default) {
+      toast.error('Hãy chọn ca khác làm mặc định trước khi xoá ca này')
+      return
+    }
+    const ok = await confirm({
+      title: 'Xoá ca làm việc',
+      message: `Xoá ca "${sh.name}"? Nhân viên đang gắn ca này sẽ quay về ca mặc định của xưởng.`,
+      confirmText: 'Xoá ca',
+      cancelText: 'Đóng',
+      danger: true,
+    })
+    if (!ok) return
+    const { error } = await tbSupabase.from('workshop_shifts').delete().eq('id', sh.id)
+    if (error) {
+      toast.error(errorMessage(error))
+      return
+    }
+    toast.success(`Đã xoá ${sh.name}`)
+    onChanged()
+    reloadConfig()
+  }
+
+  return (
+    <div>
+      <div className="tb-toolbar">
+        <span className="muted" style={{ fontSize: 13 }}>
+          Thêm ca sáng, ca tối hoặc ca riêng và gán cho nhân viên trong mục Nhân sự
+        </span>
+        <button type="button" className="primary" onClick={openCreate}>
+          <span>Thêm ca mới</span>
+        </button>
+      </div>
+
+      {formOpen && (
+        <div className="card form" style={{ marginBottom: 16 }}>
+          <div className="tb-toolbar" style={{ marginBottom: 0 }}>
+            <h2>{editingId ? 'Chỉnh ca làm việc' : 'Thêm ca làm việc'}</h2>
+            <button type="button" className="tb-ghost" onClick={() => setFormOpen(false)}>
+              Đóng
+            </button>
+          </div>
+          <div className="tb-grid-3">
+            <label>
+              <span className="tb-field-label">Tên ca</span>
+              <input
+                type="text"
+                placeholder="Ca sáng / Ca tối / Ca tăng cường"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label>
+              <span className="tb-field-label">Giờ vào ca</span>
+              <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </label>
+            <label>
+              <span className="tb-field-label">Giờ tan ca</span>
+              <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            </label>
+          </div>
+
+          <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <input type="checkbox" checked={hasBreak} onChange={(e) => setHasBreak(e.target.checked)} />
+            <span>Trừ giờ nghỉ trưa trong ca này</span>
+          </label>
+
+          {hasBreak && (
+            <div className="tb-grid-2">
+              <label>
+                <span className="tb-field-label">Nghỉ trưa từ</span>
+                <input type="time" value={breakStart} onChange={(e) => setBreakStart(e.target.value)} />
+              </label>
+              <label>
+                <span className="tb-field-label">Nghỉ trưa đến</span>
+                <input type="time" value={breakEnd} onChange={(e) => setBreakEnd(e.target.value)} />
+              </label>
+            </div>
+          )}
+
+          {err && <p className="error">{err}</p>}
+          <div className="tb-inline-actions">
+            <button type="button" className="primary" disabled={saving} onClick={saveShift}>
+              {saving ? 'Đang lưu…' : 'Lưu ca làm việc'}
+            </button>
+            <button type="button" onClick={() => setFormOpen(false)}>
+              Huỷ
+            </button>
+          </div>
+        </div>
+      )}
+
+      {shifts.length === 0 ? (
+        <div className="tb-empty">Chưa có ca làm việc nào</div>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tên ca</th>
+                <th>Giờ làm</th>
+                <th>Nghỉ trưa</th>
+                <th>Mặc định</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {shifts.map((sh) => (
+                <tr key={sh.id}>
+                  <td>
+                    <strong>{sh.name}</strong>
+                  </td>
+                  <td>
+                    {sh.start_time.slice(0, 5)} đến {sh.end_time.slice(0, 5)}
+                  </td>
+                  <td className="muted">
+                    {sh.break_start && sh.break_end
+                      ? `${sh.break_start.slice(0, 5)} đến ${sh.break_end.slice(0, 5)}`
+                      : 'Không trừ'}
+                  </td>
+                  <td>
+                    {sh.is_default ? (
+                      <span className="badge badge-ok">Mặc định</span>
+                    ) : (
+                      <button type="button" className="link" onClick={() => setDefaultShift(sh)}>
+                        Đặt mặc định
+                      </button>
+                    )}
+                  </td>
+                  <td className="actions">
+                    <button type="button" className="link" onClick={() => openEdit(sh)}>
+                      Sửa
+                    </button>
+                    {!sh.is_default && (
+                      <button type="button" className="link danger" onClick={() => removeShift(sh)}>
+                        Xoá
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AttendanceAdminPage() {
   const [staff, setStaff] = useState<TbStaffRow[]>([])
+  const [shifts, setShifts] = useState<TbWorkshopShift[]>([])
+  const [shiftVer, setShiftVer] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -467,14 +837,29 @@ export function AttendanceAdminPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [shiftVer])
+
+  useEffect(() => {
+    let cancelled = false
+    tbSupabase
+      .from('workshop_shifts')
+      .select('*')
+      .order('is_default', { ascending: false })
+      .order('start_time', { ascending: true })
+      .then(({ data }) => {
+        if (!cancelled && data) setShifts(data)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [shiftVer])
 
   return (
     <section>
       <div className="tb-page-head">
         <div className="tb-page-title-group">
           <h1>Bảng chấm công</h1>
-          <p className="tb-page-sub">Ca làm trong ngày và tổng hợp giờ công tháng</p>
+          <p className="tb-page-sub">Ca làm trong ngày, tăng ca và tổng hợp giờ công tháng</p>
         </div>
         <nav className="tb-segmented" aria-label="Chế độ xem chấm công">
           <NavLink to="/attendance/today">
@@ -485,13 +870,21 @@ export function AttendanceAdminPage() {
             <Icon name="report" size={15} />
             <span>Tổng hợp tháng</span>
           </NavLink>
+          <NavLink to="/attendance/shifts">
+            <Icon name="manage" size={15} />
+            <span>Ca làm việc</span>
+          </NavLink>
         </nav>
       </div>
 
       <Routes>
         <Route index element={<Navigate to="today" replace />} />
-        <Route path="today" element={<DailyAttendanceTab staff={staff} />} />
+        <Route path="today" element={<DailyAttendanceTab staff={staff} shifts={shifts} />} />
         <Route path="timesheet" element={<TimesheetSummaryTab staff={staff} />} />
+        <Route
+          path="shifts"
+          element={<ShiftsManagerTab shifts={shifts} onChanged={() => setShiftVer((v) => v + 1)} />}
+        />
         <Route path="qr-map" element={<Navigate to="/qr-setup" replace />} />
       </Routes>
     </section>

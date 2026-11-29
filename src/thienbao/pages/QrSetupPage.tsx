@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { useToast } from '../../lib/toast'
 import { useConfirm } from '../../lib/confirm'
@@ -214,6 +215,16 @@ export function QrSetupPage() {
       setMsg({ ok: false, text: errorMessage(error) })
       return
     }
+    await tbSupabase
+      .from('workshop_shifts')
+      .update({
+        start_time: shiftStart,
+        end_time: shiftEnd,
+        break_start: breakStart || null,
+        break_end: breakEnd || null,
+      })
+      .eq('is_default', true)
+
     applyRow(data)
     reload()
     toast.success('Đã lưu vị trí xưởng và giờ làm việc')
@@ -404,11 +415,11 @@ export function QrSetupPage() {
 
             <div className="tb-grid-4">
               <label>
-                <span className="tb-field-label">Vào ca</span>
+                <span className="tb-field-label">Vào ca mặc định</span>
                 <input type="time" value={shiftStart} onChange={(e) => setShiftStart(e.target.value)} />
               </label>
               <label>
-                <span className="tb-field-label">Tan ca</span>
+                <span className="tb-field-label">Tan ca mặc định</span>
                 <input type="time" value={shiftEnd} onChange={(e) => setShiftEnd(e.target.value)} />
               </label>
               <label>
@@ -419,6 +430,15 @@ export function QrSetupPage() {
                 <span className="tb-field-label">Nghỉ trưa đến</span>
                 <input type="time" value={breakEnd} onChange={(e) => setBreakEnd(e.target.value)} />
               </label>
+            </div>
+
+            <div className="tb-inline-actions" style={{ justifyContent: 'space-between' }}>
+              <span className="muted" style={{ fontSize: 12.5 }}>
+                Cần thêm ca riêng (Ca sáng, Ca tối…)?
+              </span>
+              <Link to="/attendance/shifts" style={{ fontSize: 13 }}>
+                Quản lý danh sách ca
+              </Link>
             </div>
 
             {msg && <p className={msg.ok ? 'success' : 'error'}>{msg.text}</p>}

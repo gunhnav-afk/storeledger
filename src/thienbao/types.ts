@@ -5,6 +5,17 @@ export type TbStatus = 'pending' | 'approved' | 'rejected'
 export type TbDepartment = 'Cắt' | 'May' | 'Ủi' | 'Đóng gói' | 'Phụ xưởng' | 'Quản lý'
 export type TbOrderStatus = 'pending' | 'cutting' | 'sewing' | 'finishing' | 'completed' | 'cancelled'
 
+export type TbWorkshopShift = {
+  id: string
+  name: string
+  start_time: string
+  end_time: string
+  break_start: string | null
+  break_end: string | null
+  is_default: boolean
+  created_at: string
+}
+
 export type TbProfile = {
   id: string
   email: string | null
@@ -13,6 +24,7 @@ export type TbProfile = {
   status: TbStatus
   worker_code: string | null
   department: TbDepartment
+  shift_id: string | null
   phone: string | null
   note: string | null
   created_at: string
@@ -39,10 +51,12 @@ export type TbPublicConfig = {
   longitude: number | null
   allowed_radius_m: number
   max_gps_accuracy_m: number
+  shift_id: string | null
+  shift_name: string | null
   shift_start: string
   shift_end: string
-  break_start: string
-  break_end: string
+  break_start: string | null
+  break_end: string | null
   is_manager: boolean
 } | null
 
@@ -59,6 +73,9 @@ export type TbAttendanceLog = {
   check_out_lng: number | null
   check_out_distance_m: number | null
   worked_minutes: number
+  overtime_minutes: number
+  shift_id: string | null
+  shift_name: string | null
   source: 'qr_gps' | 'manual'
   note: string | null
   adjusted_by: string | null
@@ -89,6 +106,8 @@ export type TbStaffRow = {
   status: TbStatus
   worker_code: string | null
   department: TbDepartment
+  shift_id: string | null
+  shift_name: string | null
   phone: string | null
   note: string | null
   last_sign_in_at: string | null
@@ -115,6 +134,26 @@ export type ThienBaoDatabase = {
         Row: TbWorkshopSettings
         Insert: Partial<TbWorkshopSettings> & { id?: number }
         Update: Partial<TbWorkshopSettings>
+        Relationships: []
+      }
+      workshop_shifts: {
+        Row: TbWorkshopShift
+        Insert: {
+          name: string
+          start_time: string
+          end_time: string
+          break_start?: string | null
+          break_end?: string | null
+          is_default?: boolean
+        }
+        Update: {
+          name?: string
+          start_time?: string
+          end_time?: string
+          break_start?: string | null
+          break_end?: string | null
+          is_default?: boolean
+        }
         Relationships: []
       }
       attendance_logs: {
@@ -159,6 +198,8 @@ export type ThienBaoDatabase = {
           p_check_in_at: string
           p_check_out_at: string | null
           p_note: string | null
+          p_shift_id?: string | null
+          p_overtime_minutes?: number
         }
         Returns: string
       }
@@ -171,6 +212,7 @@ export type ThienBaoDatabase = {
           p_department?: TbDepartment
           p_worker_code?: string | null
           p_phone?: string | null
+          p_shift_id?: string | null
         }
         Returns: undefined
       }
@@ -184,9 +226,11 @@ export type ThienBaoDatabase = {
           p_department: TbDepartment
           p_phone: string | null
           p_note: string | null
+          p_shift_id?: string | null
         }
         Returns: undefined
       }
+      workshop_set_default_shift: { Args: { p_shift_id: string }; Returns: undefined }
     }
     Enums: Record<never, never>
     CompositeTypes: Record<never, never>
