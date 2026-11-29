@@ -9,12 +9,7 @@ import { I18nProvider } from './components/I18nProvider'
 import { ToastProvider } from './components/ToastProvider'
 import { ConfirmProvider } from './components/ConfirmProvider'
 import { UpdateWatcher } from './components/UpdateWatcher'
-import { isThienBaoHost } from './lib/hostScope'
 import { liftSlip, takeSlipArrival } from './lib/slip'
-
-if (isThienBaoHost(window.location.hostname, window.location.search)) {
-  document.documentElement.dataset.app = 'thienbao'
-}
 
 // Đến từ website khác theo Slip Node (Sổ Xanh ⇄ Hogi Food): nhận màu, dọn URL trước khi router đọc
 const slipColour = takeSlipArrival()

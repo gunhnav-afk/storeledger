@@ -4,7 +4,6 @@ import path from 'node:path'
 const distIndex = path.resolve('dist/index.html')
 const distApp = path.resolve('dist/app.html')
 const distShop = path.resolve('dist/shop.html')
-const distThienBao = path.resolve('dist/thienbao.html')
 
 if (!fs.existsSync(distIndex)) {
   console.error('dist/index.html not found, cannot generate domain html files')
@@ -76,50 +75,4 @@ const shopHtml = rawHtml
   )
 
 fs.writeFileSync(distShop, shopHtml, 'utf8')
-
-// 2. Thiên Bảo Clothes (thienbaoclothes.vercel.app - quản lý xưởng may & chấm công QR)
-const thienBaoHtml = rawHtml
-  .replace('<html lang="vi">', '<html lang="vi" data-app="thienbao">')
-  .replace(
-    /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg" \/>/,
-    '<link rel="icon" type="image/svg+xml" href="/thienbao-logo.svg" />',
-  )
-  .replace(
-    /<link rel="apple-touch-icon" href="\/favicon\.svg" \/>/,
-    '<link rel="apple-touch-icon" href="/thienbao-logo.svg" />',
-  )
-  .replace(
-    /<meta name="theme-color" content=".*?" \/>/,
-    '<meta name="theme-color" content="#1e3a5f" />',
-  )
-  .replace(
-    /<title>.*?<\/title>/,
-    '<title>Thiên Bảo Clothes — Quản lý xưởng may &amp; Chấm công</title>',
-  )
-  .replace(
-    /<meta name="description" content=".*?" \/>/,
-    '<meta name="description" content="Hệ thống quản lý xưởng may và chấm công nhân viên bằng mã QR cho Thiên Bảo Clothes." />',
-  )
-  .replace(
-    /<meta property="og:url" content=".*?" \/>/,
-    '<meta property="og:url" content="https://thienbaoclothes.vercel.app" />',
-  )
-  .replace(
-    /<meta property="og:title" content=".*?" \/>/,
-    '<meta property="og:title" content="Thiên Bảo Clothes — Quản lý xưởng may &amp; Chấm công" />',
-  )
-  .replace(
-    /<meta property="og:description" content=".*?" \/>/,
-    '<meta property="og:description" content="Hệ thống quản lý xưởng may và chấm công nhân viên bằng mã QR cho Thiên Bảo Clothes." />',
-  )
-  .replace(
-    /<meta name="twitter:title" content=".*?" \/>/,
-    '<meta name="twitter:title" content="Thiên Bảo Clothes — Quản lý xưởng may &amp; Chấm công" />',
-  )
-  .replace(
-    /<meta name="twitter:description" content=".*?" \/>/,
-    '<meta name="twitter:description" content="Hệ thống quản lý xưởng may và chấm công nhân viên bằng mã QR cho Thiên Bảo Clothes." />',
-  )
-
-fs.writeFileSync(distThienBao, thienBaoHtml, 'utf8')
-console.log('✓ Generated dist/shop.html and dist/thienbao.html')
+console.log('✓ Generated dist/shop.html')

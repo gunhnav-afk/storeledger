@@ -1,11 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { ShopLoading } from './components/ShopLoading'
 import { AppLayout } from './components/AppLayout'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
 import { StoreProvider } from './components/StoreProvider'
 import { TabsLayout, type Tab } from './components/TabsLayout'
 import { Suspense, lazy, type ReactNode } from 'react'
 import { useAuth } from './lib/auth'
-import { isThienBaoHost } from './lib/hostScope'
 import { useStore } from './lib/store'
 import { isStorefrontHost } from './lib/storefront'
 import { usesDistribution, usesRevenueEntry } from './lib/storeFeatures'
@@ -34,7 +34,6 @@ const StockPage = lazy(() => import('./pages/StockPage').then((m) => ({ default:
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage').then((m) => ({ default: m.StorefrontPage })))
 const TransferPage = lazy(() => import('./pages/TransferPage').then((m) => ({ default: m.TransferPage })))
 const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })))
-const ThienBaoApp = lazy(() => import('./thienbao/ThienBaoApp').then((m) => ({ default: m.ThienBaoApp })))
 
 // Menu chia hai phần cho mọi quán: Nhập liệu = những gì người dùng tự nhập hoặc tải file lên;
 // Báo cáo = số liệu hệ thống tự tính từ dữ liệu đã nhập. Mỗi phần là một trang có hàng tab.
@@ -105,9 +104,9 @@ const LEGACY_PATHS: [string, string][] = [
 // Nhập liệu: tab theo loại quán; quán không có bước Phân phối (Bún đậu) thì ẩn tab đó
 function EntryLayout() {
   const { current } = useStore()
-  if (usesRevenueEntry(current?.code)) return <TabsLayout title="Nhập liệu" hint="Những mục cần bạn nhập hoặc tải file lên." tabs={ENTRY_TABS} />
+  if (usesRevenueEntry(current?.code)) return <TabsLayout title="Nhập liệu" tabs={ENTRY_TABS} />
   const tabs = usesDistribution(current?.code) ? HOGI_ENTRY_TABS : HOGI_ENTRY_TABS.filter((tab) => tab.to !== '/entry/transfers')
-  return <TabsLayout title="Nhập liệu" hint="Những mục cần bạn nhập: bán hàng, nhập hàng, phân phối, hàng huỷ, chi phí, sản phẩm, trang khách." tabs={tabs} />
+  return <TabsLayout title="Nhập liệu" tabs={tabs} />
 }
 
 // Trang đầu của Nhập liệu
@@ -120,7 +119,7 @@ function EntryIndex() {
 function ReportsLayout() {
   const { current } = useStore()
   const tabs = usesRevenueEntry(current?.code) ? REVENUE_REPORT_TABS : HOGI_REPORT_TABS
-  return <TabsLayout title="Báo cáo" hint="Hệ thống tự tính từ dữ liệu đã nhập, không cần nhập gì ở đây." tabs={tabs} />
+  return <TabsLayout title="Báo cáo" tabs={tabs} />
 }
 
 // Trang đầu của Báo cáo: quản trị vào Tổng quan, nhân viên (chỉ có Tồn kho) vào Tồn kho
@@ -160,55 +159,18 @@ function StoreScope() {
   )
 }
 
-const ShopFallback = (
-  <div className="shop shop-loading-screen" role="status" aria-live="polite">
-    <div className="shop-loading-card">
-      <div className="shop-loading-mascot-wrap">
-        <img src="/shop/hogi-logo.png" alt="" width={92} height={92} className="shop-loading-mascot" />
-        <div className="shop-loading-shadow" aria-hidden="true" />
-      </div>
-      <h2>Đang tải thực đơn...</h2>
-      <p>Sữa chua tươi ngon và bánh flan sắp sẵn sàng rồi 🥣✨</p>
-      <div className="shop-progress-box">
-        <div className="shop-progress-track">
-          <div className="shop-progress-fill" style={{ width: '40%' }}>
-            <span className="shop-progress-shimmer" aria-hidden="true" />
-          </div>
-        </div>
-        <div className="shop-progress-info">
-          <span className="shop-progress-status">Đang tải…</span>
-          <span className="shop-progress-pct">40%</span>
-        </div>
-      </div>
-    </div>
-  </div>
-)
-
 // Nhận diện domain bán hàng riêng (ví dụ hogifood.vercel.app, hogifood.vn) để mở thẳng thực đơn khách
 const onStorefrontHost =
   typeof window !== 'undefined' &&
   isStorefrontHost(window.location.hostname)
 
-// Nhận diện domain xưởng may Thiên Bảo Clothes (thienbaoclothes.vercel.app)
-const onThienBaoHost =
-  typeof window !== 'undefined' &&
-  isThienBaoHost(window.location.hostname, window.location.search)
-
 function App() {
-  if (onThienBaoHost) {
-    return (
-      <Suspense fallback={<p className="center muted">Đang tải…</p>}>
-        <ThienBaoApp />
-      </Suspense>
-    )
-  }
-
   if (onStorefrontHost) {
     return (
       <Routes>
-        <Route path="/" element={<Suspense fallback={ShopFallback}><ShopPage code="hogi" /></Suspense>} />
-        <Route path="/hogi" element={<Suspense fallback={ShopFallback}><ShopPage code="hogi" /></Suspense>} />
-        <Route path="/shop/:code" element={<Suspense fallback={ShopFallback}><ShopPage /></Suspense>} />
+        <Route path="/" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
+        <Route path="/hogi" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
+        <Route path="/shop/:code" element={<Suspense fallback={<ShopLoading />}><ShopPage /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     )
@@ -220,7 +182,7 @@ function App() {
       <Route element={<RequireAuth />}>
         {/* Xem trước trang khách trong iframe của Trang khách (chỉ admin đã đăng nhập, không mở công khai trên domain Sổ Xanh) */}
         <Route element={<RequireAdmin />}>
-          <Route path="preview/shop/:code" element={<Suspense fallback={ShopFallback}><ShopPage /></Suspense>} />
+          <Route path="preview/shop/:code" element={<Suspense fallback={<ShopLoading />}><ShopPage /></Suspense>} />
         </Route>
         <Route element={<StoreScope />}>
           <Route index element={<Navigate to="/entry" replace />} />
