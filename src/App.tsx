@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { ShopLoading } from './components/ShopLoading'
 import { AppLayout } from './components/AppLayout'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
 import { StoreProvider } from './components/StoreProvider'
@@ -159,6 +158,30 @@ function StoreScope() {
   )
 }
 
+const ShopFallback = (
+  <div className="shop shop-loading-screen" role="status" aria-live="polite">
+    <div className="shop-loading-card">
+      <div className="shop-loading-mascot-wrap">
+        <img src="/shop/hogi-logo.png" alt="" width={92} height={92} className="shop-loading-mascot" />
+        <div className="shop-loading-shadow" aria-hidden="true" />
+      </div>
+      <h2>Đang tải thực đơn...</h2>
+      <p>Sữa chua tươi ngon và bánh flan sắp sẵn sàng rồi 🥣✨</p>
+      <div className="shop-progress-box">
+        <div className="shop-progress-track">
+          <div className="shop-progress-fill" style={{ width: '40%' }}>
+            <span className="shop-progress-shimmer" aria-hidden="true" />
+          </div>
+        </div>
+        <div className="shop-progress-info">
+          <span className="shop-progress-status">Đang tải…</span>
+          <span className="shop-progress-pct">40%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+)
+
 // Nhận diện domain bán hàng riêng (ví dụ hogifood.vercel.app, hogifood.vn) để mở thẳng thực đơn khách
 const onStorefrontHost =
   typeof window !== 'undefined' &&
@@ -168,9 +191,9 @@ function App() {
   if (onStorefrontHost) {
     return (
       <Routes>
-        <Route path="/" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
-        <Route path="/hogi" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
-        <Route path="/shop/:code" element={<Suspense fallback={<ShopLoading />}><ShopPage /></Suspense>} />
+        <Route path="/" element={<Suspense fallback={ShopFallback}><ShopPage code="hogi" /></Suspense>} />
+        <Route path="/hogi" element={<Suspense fallback={ShopFallback}><ShopPage code="hogi" /></Suspense>} />
+        <Route path="/shop/:code" element={<Suspense fallback={ShopFallback}><ShopPage /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     )
@@ -182,7 +205,7 @@ function App() {
       <Route element={<RequireAuth />}>
         {/* Xem trước trang khách trong iframe của Trang khách (chỉ admin đã đăng nhập, không mở công khai trên domain Sổ Xanh) */}
         <Route element={<RequireAdmin />}>
-          <Route path="preview/shop/:code" element={<Suspense fallback={<ShopLoading />}><ShopPage /></Suspense>} />
+          <Route path="preview/shop/:code" element={<Suspense fallback={ShopFallback}><ShopPage /></Suspense>} />
         </Route>
         <Route element={<StoreScope />}>
           <Route index element={<Navigate to="/entry" replace />} />
