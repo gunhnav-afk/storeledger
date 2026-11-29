@@ -225,6 +225,7 @@ export function WorkersPage() {
                     {u.full_name || '(chưa đặt tên)'}
                   </strong>
                   <span className="muted" style={{ fontSize: 12.5 }}>
+                    {u.phone ? `${u.phone} · ` : ''}
                     {u.email}
                   </span>
                 </div>

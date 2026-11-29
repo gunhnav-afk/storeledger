@@ -135,3 +135,19 @@ export function mapAttendanceErrorMessage(raw: string): string {
   }
   return raw
 }
+
+export function normalizePhoneVN(raw: string): string {
+  return raw.replace(/[\s.\-()]/g, '').trim()
+}
+
+export function isValidPhoneVN(raw: string): boolean {
+  return /^(?:\+?84|0)\d{8,10}$/.test(normalizePhoneVN(raw))
+}
+
+export function needsWorkerProfileCompletion(
+  profile: { full_name?: string | null; phone?: string | null; role?: string | null; status?: string | null } | null,
+): boolean {
+  if (!profile) return false
+  if (profile.status === 'rejected' || profile.role === 'super_admin') return false
+  return !profile.full_name?.trim() || !isValidPhoneVN(profile.phone ?? '')
+}

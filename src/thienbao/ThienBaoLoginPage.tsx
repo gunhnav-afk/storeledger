@@ -3,6 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { PasswordInput } from '../components/PasswordInput'
 import { consumePendingReturnUrl, THIENBAO_BRAND } from '../lib/hostScope'
 import { errorMessage } from '../lib/format'
+import { isValidPhoneVN, normalizePhoneVN } from '../lib/garmentGps'
+import { useToast } from '../lib/toast'
 import { useTbAuth } from './auth'
 import { ThienBaoLogo } from './ThienBaoLogo'
 
@@ -32,10 +34,12 @@ function GoogleIcon() {
 export function ThienBaoLoginPage() {
   const { session, loading, signIn, signInWithGoogle, signUp } = useTbAuth()
   const location = useLocation()
+  const toast = useToast()
 
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [googleLoading, setGoogleLoading] = useState(false)
   const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -70,8 +74,23 @@ export function ThienBaoLoginPage() {
     setError(null)
     setInfo(null)
     const cleanEmail = email.trim().toLowerCase()
+    const cleanName = fullName.trim()
+    const cleanPhone = normalizePhoneVN(phone)
+
+    if (mode === 'register') {
+      if (!cleanName) {
+        const msg = 'Vui lòng nhập họ và tên'
+        toast.error(msg)
+        return setError(msg)
+      }
+      if (!isValidPhoneVN(cleanPhone)) {
+        const msg = 'Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số)'
+        toast.error(msg)
+        return setError(msg)
+      }
+    }
+
     if (!cleanEmail || !password) return setError('Vui lòng nhập email và mật khẩu')
-    if (mode === 'register' && !fullName.trim()) return setError('Vui lòng nhập họ và tên')
     if (password.length < 6) return setError('Mật khẩu cần ít nhất 6 ký tự')
 
     setSubmitting(true)
@@ -79,7 +98,7 @@ export function ThienBaoLoginPage() {
       if (mode === 'login') {
         await signIn(cleanEmail, password)
       } else {
-        await signUp(fullName.trim(), cleanEmail, password)
+        await signUp(cleanName, cleanEmail, password, cleanPhone)
         setInfo('Đã gửi yêu cầu đăng ký. Quản lý xưởng sẽ duyệt tài khoản của bạn.')
       }
     } catch (err) {
@@ -111,8 +130,8 @@ export function ThienBaoLoginPage() {
           <span>{googleLoading ? 'Đang chuyển tới Google…' : 'Tiếp tục với Google'}</span>
         </button>
 
-        <p className="muted" style={{ margin: '-6px 0 0', fontSize: 12.5 }}>
-          Nhân viên đăng nhập lần đầu sẽ vào danh sách chờ quản lý xưởng duyệt
+        <p className="muted" style={{ margin: '-4px 0 0', fontSize: 12.5 }}>
+          Đăng nhập Google lần đầu sẽ cần nhập Họ tên và Số điện thoại trước khi chờ duyệt
         </p>
 
         {error && (
@@ -126,18 +145,31 @@ export function ThienBaoLoginPage() {
           <span>hoặc dùng email</span>
         </div>
 
-        <form onSubmit={onSubmit} className="form">
+        <form onSubmit={onSubmit} className="form" noValidate>
           {mode === 'register' && (
-            <label>
-              <span className="tb-field-label">Họ và tên</span>
-              <input
-                type="text"
-                placeholder="Nguyễn Văn A"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-              />
-            </label>
+            <>
+              <label>
+                <span className="tb-field-label">Họ và tên *</span>
+                <input
+                  type="text"
+                  placeholder="Nguyễn Văn A"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </label>
+              <label>
+                <span className="tb-field-label">Số điện thoại *</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="09xx xxx xxx"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+            </>
           )}
           <label>
             <span className="tb-field-label">Email</span>
@@ -173,6 +205,7 @@ export function ThienBaoLoginPage() {
                 className="link"
                 onClick={() => {
                   setError(null)
+                  setInfo(null)
                   setMode('register')
                 }}
               >
@@ -187,6 +220,7 @@ export function ThienBaoLoginPage() {
                 className="link"
                 onClick={() => {
                   setError(null)
+                  setInfo(null)
                   setMode('login')
                 }}
               >

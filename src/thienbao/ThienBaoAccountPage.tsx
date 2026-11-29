@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PasswordInput } from '../components/PasswordInput'
 import { useToast } from '../lib/toast'
 import { errorMessage } from '../lib/format'
+import { isValidPhoneVN, normalizePhoneVN } from '../lib/garmentGps'
 import { tbSupabase } from './supabase'
 import { useTbAuth } from './auth'
 
@@ -10,6 +11,7 @@ export function ThienBaoAccountPage() {
   const toast = useToast()
 
   const [fullName, setFullName] = useState(profile?.full_name ?? '')
+  const [phone, setPhone] = useState(profile?.phone ?? '')
   const [savingName, setSavingName] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -19,10 +21,17 @@ export function ThienBaoAccountPage() {
   const saveName = async () => {
     if (!session) return
     const trimmed = fullName.trim()
+    const cleanPhone = normalizePhoneVN(phone)
     if (!trimmed) return setErr('Vui lòng nhập họ và tên')
+    if (profile?.role !== 'super_admin' && !isValidPhoneVN(cleanPhone)) {
+      return setErr('Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số)')
+    }
     setErr(null)
     setSavingName(true)
-    const { error } = await tbSupabase.from('profiles').update({ full_name: trimmed }).eq('id', session.user.id)
+    const { error } = await tbSupabase
+      .from('profiles')
+      .update({ full_name: trimmed, ...(cleanPhone ? { phone: cleanPhone } : {}) })
+      .eq('id', session.user.id)
     setSavingName(false)
     if (error) return setErr(errorMessage(error))
     refreshProfile()
@@ -79,6 +88,16 @@ export function ThienBaoAccountPage() {
               <span className="tb-field-label">Họ và tên</span>
               <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </label>
+            <label>
+              <span className="tb-field-label">Số điện thoại</span>
+              <input
+                type="tel"
+                inputMode="tel"
+                placeholder="09xx xxx xxx"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </label>
           </div>
 
           <div className="tb-card-foot">
@@ -86,7 +105,7 @@ export function ThienBaoAccountPage() {
               Tổ chuyên môn do quản lý xưởng phân công
             </span>
             <button type="button" className="primary" disabled={savingName} onClick={saveName}>
-              {savingName ? 'Đang lưu…' : 'Lưu họ tên'}
+              {savingName ? 'Đang lưu…' : 'Lưu thông tin'}
             </button>
           </div>
         </div>

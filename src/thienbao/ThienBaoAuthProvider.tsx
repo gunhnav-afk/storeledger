@@ -70,11 +70,11 @@ export function ThienBaoAuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
-  const signUp = useCallback(async (fullName: string, email: string, password: string) => {
+  const signUp = useCallback(async (fullName: string, email: string, password: string, phone: string) => {
     const { error } = await tbSupabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: { data: { full_name: fullName, phone } },
     })
     if (error) throw error
   }, [])

@@ -1,14 +1,20 @@
-import { lazy, type ReactNode } from 'react'
+import { lazy, useState, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { savePendingReturnUrl } from '../lib/hostScope'
+import { savePendingReturnUrl, THIENBAO_BRAND } from '../lib/hostScope'
+import { errorMessage } from '../lib/format'
+import { isValidPhoneVN, needsWorkerProfileCompletion, normalizePhoneVN } from '../lib/garmentGps'
+import { useToast } from '../lib/toast'
 import { ErrorPage } from '../components/ErrorPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { tbSupabase } from './supabase'
 import { ThienBaoAuthProvider } from './ThienBaoAuthProvider'
 import { useTbAuth } from './auth'
 import { ThienBaoLoginPage } from './ThienBaoLoginPage'
+import { ThienBaoLogo } from './ThienBaoLogo'
 import { WorkshopProvider } from './WorkshopContext'
 import { useWorkshop } from './workshop'
 import { ThienBaoLayout } from './ThienBaoLayout'
+import type { TbProfile } from './types'
 import './thienbao.css'
 
 const ThienBaoAccountPage = lazy(() =>
@@ -21,6 +27,118 @@ const AttendanceAdminPage = lazy(() =>
 )
 const OrdersPage = lazy(() => import('./pages/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const WorkersPage = lazy(() => import('./pages/WorkersPage').then((m) => ({ default: m.WorkersPage })))
+
+// Màn hình bắt buộc nhân viên nhập Họ tên + SĐT lần đầu trước khi được phép vào hệ thống
+function CompleteProfileScreen({
+  profile,
+  onSaved,
+  onSignOut,
+}: {
+  profile: TbProfile
+  onSaved: () => void
+  onSignOut: () => Promise<void>
+}) {
+  const toast = useToast()
+  const [fullName, setFullName] = useState(profile.full_name ?? '')
+  const [phone, setPhone] = useState(profile.phone ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    const cleanName = fullName.trim()
+    const cleanPhone = normalizePhoneVN(phone)
+
+    if (!cleanName) {
+      const msg = 'Vui lòng nhập đầy đủ Họ và tên để tiếp tục'
+      toast.error(msg)
+      return setError(msg)
+    }
+    if (!isValidPhoneVN(cleanPhone)) {
+      const msg = 'Vui lòng nhập Số điện thoại hợp lệ (9–11 chữ số) để tiếp tục'
+      toast.error(msg)
+      return setError(msg)
+    }
+
+    setSaving(true)
+    const { error: upErr } = await tbSupabase
+      .from('profiles')
+      .update({ full_name: cleanName, phone: cleanPhone })
+      .eq('id', profile.id)
+    setSaving(false)
+
+    if (upErr) {
+      const msg = errorMessage(upErr)
+      toast.error(msg)
+      return setError(msg)
+    }
+
+    toast.success('Đã lưu thông tin nhân viên')
+    onSaved()
+  }
+
+  return (
+    <main className="tb-login">
+      <div className="card tb-login-card">
+        <div className="tb-login-brand">
+          <ThienBaoLogo size={42} />
+          <div>
+            <h1>{THIENBAO_BRAND}</h1>
+            <p>Bổ sung thông tin lần đầu</p>
+          </div>
+        </div>
+
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          Vui lòng nhập đầy đủ <strong>Họ và tên</strong> và <strong>Số điện thoại</strong> để hoàn tất đăng ký vào xưởng.
+        </p>
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="form" noValidate>
+          <label>
+            <span className="tb-field-label">Email</span>
+            <input type="email" value={profile.email ?? ''} disabled />
+          </label>
+          <label>
+            <span className="tb-field-label">Họ và tên *</span>
+            <input
+              type="text"
+              placeholder="Nguyễn Văn A"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
+          </label>
+          <label>
+            <span className="tb-field-label">Số điện thoại *</span>
+            <input
+              type="tel"
+              inputMode="tel"
+              placeholder="09xx xxx xxx"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <button type="submit" className="primary tb-big-btn" disabled={saving}>
+            {saving ? 'Đang lưu…' : 'Lưu và tiếp tục'}
+          </button>
+        </form>
+
+        <div style={{ textAlign: 'center' }}>
+          <button type="button" className="tb-ghost" onClick={() => void onSignOut()}>
+            Đăng xuất tài khoản khác
+          </button>
+        </div>
+      </div>
+    </main>
+  )
+}
 
 function RequireTbAuth() {
   const { session, profile, loading, profileError, refreshProfile, signOut } = useTbAuth()
@@ -58,6 +176,10 @@ function RequireTbAuth() {
         </ErrorPage>
       </div>
     )
+  }
+
+  if (profile && needsWorkerProfileCompletion(profile)) {
+    return <CompleteProfileScreen key={profile.id} profile={profile} onSaved={refreshProfile} onSignOut={signOut} />
   }
 
   if (!profile || profile.status === 'pending') {
@@ -120,7 +242,7 @@ function RequireManager({ children }: { children: ReactNode }) {
       <ErrorPage
         code={403}
         title="Trang chỉ dành cho Quản lý xưởng"
-        message="Tài khoản nhân viên chỉ dùng mục Quét QR chấm công và xem Mã hàng xưởng."
+        message="Tài khoản nhân viên chỉ sử dụng chức năng Quét QR chấm công."
       />
     )
   }
@@ -153,7 +275,14 @@ export function ThienBaoApp() {
                   </RequireManager>
                 }
               />
-              <Route path="orders" element={<OrdersPage />} />
+              <Route
+                path="orders"
+                element={
+                  <RequireManager>
+                    <OrdersPage />
+                  </RequireManager>
+                }
+              />
               <Route
                 path="workers"
                 element={

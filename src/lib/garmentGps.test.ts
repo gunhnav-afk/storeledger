@@ -4,8 +4,10 @@ import {
   extractQrToken,
   formatWorkedMinutes,
   haversineMeters,
+  isValidPhoneVN,
   mapAttendanceErrorMessage,
   minutesToHours,
+  needsWorkerProfileCompletion,
   OUT_OF_AREA_MESSAGE,
   parseGoogleMapInput,
 } from './garmentGps'
@@ -87,6 +89,30 @@ describe('haversineMeters & giờ công', () => {
     expect(mapAttendanceErrorMessage('Tín hiệu định vị đang sai số quá lớn (±350m)')).toBe(OUT_OF_AREA_MESSAGE)
     expect(mapAttendanceErrorMessage('Bạn vừa chấm công xong, vui lòng đợi ít nhất 2 phút trước khi quét tiếp')).toContain(
       '2 phút',
+    )
+  })
+
+  it('kiểm tra SĐT hợp lệ và điều kiện bắt buộc bổ sung hồ sơ nhân viên', () => {
+    expect(isValidPhoneVN('0901 234 567')).toBe(true)
+    expect(isValidPhoneVN('+84901234567')).toBe(true)
+    expect(isValidPhoneVN('1234')).toBe(false)
+
+    expect(needsWorkerProfileCompletion({ role: 'staff', status: 'pending', full_name: 'Nguyễn Văn A', phone: '' })).toBe(
+      true,
+    )
+    expect(
+      needsWorkerProfileCompletion({ role: 'staff', status: 'pending', full_name: '', phone: '0901234567' }),
+    ).toBe(true)
+    expect(
+      needsWorkerProfileCompletion({
+        role: 'staff',
+        status: 'pending',
+        full_name: 'Nguyễn Văn A',
+        phone: '0901234567',
+      }),
+    ).toBe(false)
+    expect(needsWorkerProfileCompletion({ role: 'super_admin', status: 'approved', full_name: 'Chủ xưởng', phone: null })).toBe(
+      false,
     )
   })
 })

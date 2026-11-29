@@ -14,7 +14,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/qr-setup', label: 'Mã QR & Vị trí', icon: 'qr', managerOnly: true },
   { to: '/attendance', label: 'Chấm công', icon: 'calendar', managerOnly: true },
   { to: '/checkin', label: 'Quét QR', icon: 'check' },
-  { to: '/orders', label: 'Mã hàng', icon: 'product' },
+  { to: '/orders', label: 'Mã hàng', icon: 'product', managerOnly: true },
   { to: '/workers', label: 'Nhân sự', icon: 'staff', managerOnly: true },
 ]
 

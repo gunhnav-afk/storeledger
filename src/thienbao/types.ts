@@ -108,7 +108,7 @@ export type ThienBaoDatabase = {
       profiles: {
         Row: TbProfile
         Insert: never
-        Update: { full_name?: string | null }
+        Update: { full_name?: string | null; phone?: string | null }
         Relationships: []
       }
       workshop_settings: {
