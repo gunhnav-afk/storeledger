@@ -184,6 +184,7 @@ function UserMenu({
       <button
         type="button"
         className="user"
+        aria-label={name}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}

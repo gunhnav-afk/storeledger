@@ -4,6 +4,8 @@ import { AnimatePresence, m } from 'motion/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
 import { Icon } from '../components/Icon'
+import { ShopHeroGallery } from '../components/ShopHeroGallery'
+import { ShopLoading } from '../components/ShopLoading'
 import { ShopCartModal } from '../components/ShopCartModal'
 import { PopNumber, ShopMotion } from '../components/ShopMotion'
 import { SOFT_SPRING, SPRING } from '../lib/shopMotion'
@@ -50,86 +52,16 @@ import {
 const vnd = (v: number) => `${new Intl.NumberFormat('vi-VN').format(v)}đ`
 const REFRESH_MS = 60_000
 
-function ShopLoading() {
-  const [percent, setPercent] = useState(24)
-  const [phase, setPhase] = useState('Đang kết nối tới Hogi Food…')
-
-  useEffect(() => {
-    const t1 = setTimeout(() => {
-      setPercent(52)
-      setPhase('Đang tải danh sách sữa chua & bánh flan…')
-    }, 180)
-    const t2 = setTimeout(() => {
-      setPercent(78)
-      setPhase('Đang chuẩn bị bảng giá & ưu đãi set…')
-    }, 450)
-    const t3 = setTimeout(() => {
-      setPercent(92)
-      setPhase('Sắp hoàn tất rồi…')
-    }, 850)
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-      clearTimeout(t3)
-    }
-  }, [])
-
-  return (
-    <div className="shop shop-loading-screen" role="status" aria-live="polite">
-      <div className="shop-loading-card">
-        <div className="shop-loading-mascot-wrap">
-          <img src="/shop/hogi-logo.png" alt="" width={92} height={92} className="shop-loading-mascot" />
-          <div className="shop-loading-shadow" aria-hidden="true" />
-        </div>
-        <h2>Đang chuẩn bị thực đơn Hogi</h2>
-        <p>Sữa chua tươi ngon và bánh flan sắp sẵn sàng rồi 🥣✨</p>
-
-        <div className="shop-progress-box">
-          <div className="shop-progress-track">
-            <div className="shop-progress-fill" style={{ width: `${percent}%` }}>
-              <span className="shop-progress-shimmer" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="shop-progress-info">
-            <span className="shop-progress-status">{phase}</span>
-            <span className="shop-progress-pct">{percent}%</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // Trang đặt trước của một quán (/hogi, /shop/<mã quán>): khách không cần đăng nhập.
 // Bán theo SET 4 hoặc 6 hũ, khách tự chọn vị cho từng set (giống kênh Công ty). Không lấy tồn kho: ai đặt gì nhận đó.
-// Biểu tượng nét vẽ cho 3 điểm nổi bật (thay emoji): cùng nét 1.8, 24px, màu theo chữ
-const POINT_ICONS = {
-  set: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 9h6v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
-      <path d="M13 9h6v9a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" />
-      <path d="M4.5 9h7M12.5 9h7M7 6h2M15 6h2" />
-    </svg>
-  ),
-  mix: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="9" r="5" />
-      <circle cx="15" cy="9" r="5" />
-      <circle cx="12" cy="14.5" r="5" />
-    </svg>
-  ),
-  auto: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="4" y="4" width="16" height="16" rx="4" />
-      <path d="M8.5 12.2l2.3 2.3 4.7-5" />
-    </svg>
-  ),
-}
-
 // Tiếng Việt cố định vì dành cho khách của quán (không đi qua bộ dịch của app).
 export function ShopPage({ code: fixedCode }: { code?: string }) {
   const params = useParams()
   const code = (fixedCode ?? params.code ?? '').toLowerCase()
+  return <ShopMenu key={code} code={code} />
+}
+
+function ShopMenu({ code }: { code: string }) {
   const cached = useMemo(() => (code ? getCachedMenu(code) : null), [code])
   const [menu, setMenu] = useState<PublicMenu | null | undefined>(cached ?? undefined)
   const [loading, setLoading] = useState(() => !cached)
@@ -138,10 +70,10 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
   // Set đang soạn: cỡ, số hũ từng vị, và số set giống hệt muốn đặt
   const [line, setLine] = useState('')
   const [size, setSize] = useState<SetSize>(4)
-  const [mix, setMix] = useState<Mix>({})
+  const [draft, setDraft] = useState<{ line: string; mix: Mix } | null>(null)
   const [copies, setCopies] = useState(1)
   const [open, setOpen] = useState(false)
-  const [copiedContact, setCopiedContact] = useState(false)
+  const requestRef = useRef<AbortController | null>(null)
   // Thông báo nổi dạng chồng (Lucian #070), dùng chung với Sổ Xanh
   const toast = useToast()
   // Giỏ hiện tại cho load(): so trước/sau khi làm mới thực đơn để báo khách món vừa hết hàng
@@ -151,8 +83,12 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
   }, [cart])
 
   const load = useCallback(async () => {
+    requestRef.current?.abort()
+    const request = new AbortController()
+    requestRef.current = request
     try {
-      const { data, error: e } = await supabase.rpc('get_public_menu', { p_store_code: code })
+      const { data, error: e } = await supabase.rpc('get_public_menu', { p_store_code: code }).abortSignal(request.signal)
+      if (request.signal.aborted) return
       if (e) {
         setError(true)
         return
@@ -168,23 +104,18 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
           toast.error('Có món vừa hết hàng hoặc tạm ngưng nhận đơn nên đã được bỏ khỏi đơn của bạn')
         }
         setCart((c) => refreshCart(c, next.items, next.store))
-        const firstLine = menuLines(next.items).find((l) => !isLineDisabled(l, next.store)) ?? ''
-        const firstList = firstLine ? next.items.filter((i) => lineOf(i) === firstLine) : []
-        if (firstList.length === 1 && !isSingle(firstList[0])) {
-          setMix(isSoldOut(firstList[0]) ? {} : { [firstList[0].id]: 4 })
-        } else {
-          setMix((m) =>
-            Object.fromEntries(
-              Object.entries(m).filter(([id]) => {
-                const found = next.items.find((i) => i.id === id)
-                return Boolean(found && !isLineDisabled(lineOf(found), next.store) && !isSoldOut(found))
-              })
-            )
-          )
-        }
+        setDraft((current) => current && {
+          ...current,
+          mix: Object.fromEntries(Object.entries(current.mix).filter(([id]) => {
+            const found = next.items.find((i) => i.id === id)
+            return Boolean(found && lineOf(found) === current.line && !isLineDisabled(current.line, next.store) && !isSoldOut(found))
+          })),
+        })
       }
+    } catch {
+      if (!request.signal.aborted) setError(true)
     } finally {
-      setLoading(false)
+      if (!request.signal.aborted) setLoading(false)
     }
   }, [code, toast])
 
@@ -196,7 +127,10 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
         load()
       }
     }, REFRESH_MS)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      requestRef.current?.abort()
+    }
   }, [load])
 
   useEffect(() => {
@@ -219,6 +153,10 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
   // Cả dòng món đang tạm hết (vd: hôm nay hết flan)
   const lineSoldOut = lineItems.length > 0 && lineItems.every(isSoldOut)
 
+  // Dòng chỉ có một món bán theo set được điền theo cỡ đang chọn.
+  const onlyItem = !isLineGom && lineItems.length === 1 ? lineItems[0] : null
+  const automaticMix: Mix = onlyItem && !isSingle(onlyItem) && !isSoldOut(onlyItem) ? { [onlyItem.id]: size } : {}
+  const mix = draft?.line === activeLine ? draft.mix : automaticMix
   const picked = mixCount(mix)
   const unitPrice = useMemo(() => (picked === size && store ? setPrice(size, mix, items, store) : null), [picked, size, store, mix, items])
 
@@ -240,18 +178,6 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
   const summary = useMemo(() => cartSummary(cart), [cart])
   // Dòng món bán lẻ (vd: sữa chua Hy Lạp): không chọn set, mỗi món thêm thẳng vào đơn
   const singleLine = lineItems.length > 0 && lineItems.every(isSingle)
-
-  // Khi dòng món chỉ có đúng 1 món bán theo set (vd: Bánh flan), tự động điền đủ số hũ cho set
-  const autoMixFor = useCallback(
-    (targetLine: string, targetSize: SetSize): Mix => {
-      const list = items.filter((i) => lineOf(i) === targetLine)
-      if (list.length === 1 && !isSingle(list[0]) && !isSoldOut(list[0])) {
-        return { [list[0].id]: targetSize }
-      }
-      return {}
-    },
-    [items]
-  )
 
   if (loading && !menu) return <ShopLoading />
   if (error && !menu) {
@@ -289,32 +215,41 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
     )
   }
 
-  const onContactHangout = () => {
-    if (!store?.domain) return
-    navigator.clipboard?.writeText(hangoutEmail(store.domain)).catch(() => undefined)
-    toast.success(`Đã chép ${hangoutEmail(store.domain)}, dán vào Google Chat để nhắn Hogi`)
-    setCopiedContact(true)
-    setTimeout(() => setCopiedContact(false), 2500)
+  const onContactHangout = async () => {
+    if (!store.domain) return
+    const address = hangoutEmail(store.domain)
+    try {
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(address)
+      toast.success(`Đã chép ${address}, dán vào Google Chat để nhắn Hogi`)
+    } catch {
+      toast.error(`Bạn có thể sao chép địa chỉ ${address} trong mục Liên hệ.`)
+    }
   }
 
   const chooseSize = (s: SetSize) => {
+    setLine(activeLine)
     setSize(s)
-    if (!isLineGom) setMix(autoMixFor(activeLine, s))
+    setDraft(null)
     setCopies(1)
   }
   const chooseLine = (l: string) => {
     setLine(l)
-    if (isLineDisabled(l, store)) {
-      setMix({})
-    } else {
-      setMix(autoMixFor(l, size))
-    }
+    setDraft(null)
     setCopies(1)
   }
   const addToCart = () => {
     setCart((c) => addSet(c, size, mix, copies, items, store))
-    setMix(autoMixFor(activeLine, size))
+    setDraft(null)
     setCopies(1)
+  }
+
+  const updateMix = (id: string, delta: number) => {
+    setLine(activeLine)
+    setDraft((current) => ({
+      line: activeLine,
+      mix: changeMix(current?.line === activeLine ? current.mix : automaticMix, id, delta, size),
+    }))
   }
 
   const cartIcon = (
@@ -349,7 +284,7 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
                 onClick={onContactHangout}
                 title={hangoutEmail(store.domain)}
               >
-                {copiedContact ? 'Đã chép ' + hangoutEmail(store.domain) + ' ✓' : 'Nhắn Hangout'}
+                Nhắn Hangout
               </a>
             )}
             <button type="button" className="shop-cart-btn" aria-label={`Đơn hàng, ${count} món`} onClick={() => setOpen(true)}>
@@ -368,10 +303,10 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
         <div className="shop-hero-in">
           <div className="shop-hero-copy">
             <h1>
-              Sữa chua dẻo,
-              <em>dopamine dạng hũ.</em>
+              Sữa chua dẻo{' '}
+              <span>và bánh flan</span>
             </h1>
-            <p>{store.tagline || 'Chọn set 4 hoặc 6 hũ, tự mix vị bạn thích rồi đặt hàng trực tiếp tiện lợi.'}</p>
+            <p>{store.tagline || 'Chọn set 4 hoặc 6 hũ rồi phối các vị bạn thích.'}</p>
             <div className="shop-hero-cta">
               <a className="shop-cta" href="#chon-set">
                 Chọn set ngay
@@ -380,44 +315,28 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
                 Cách đặt hàng
               </a>
             </div>
+            <dl className="shop-hero-facts">
+              <div>
+                <dt>Đóng gói</dt>
+                <dd>Set 4 hoặc 6 hũ</dd>
+              </div>
+              <div>
+                <dt>Thực đơn</dt>
+                <dd>Tự phối vị & món lẻ</dd>
+              </div>
+              <div>
+                <dt>Nhận đơn</dt>
+                <dd>Giao tận tầng, mã QR sẵn</dd>
+              </div>
+            </dl>
           </div>
-          <img
-            className="shop-hero-art"
-            src="/shop/hero.svg"
-            alt="Chú hũ sữa chua Hogi cùng các vị phô mai, matcha, ca cao, nếp cẩm"
-            width={640}
-            height={420}
-          />
+          <ShopHeroGallery />
         </div>
       </section>
 
-      <ul className="shop-points">
-        <li>
-          <span aria-hidden="true">{POINT_ICONS.set}</span>
-          <div>
-            <strong>Set 4 hoặc 6 hũ</strong>
-            <small>Đặt theo set, nhiều set cũng được</small>
-          </div>
-        </li>
-        <li>
-          <span aria-hidden="true">{POINT_ICONS.mix}</span>
-          <div>
-            <strong>Tự chọn vị</strong>
-            <small>Mix đa dạng vị trong một set</small>
-          </div>
-        </li>
-        <li>
-          <span aria-hidden="true">{POINT_ICONS.auto}</span>
-          <div>
-            <strong>Tự động nhận đơn</strong>
-            <small>Chỉ cần đặt và thanh toán, nhắn hangout khi cần hỗ trợ</small>
-          </div>
-        </li>
-      </ul>
-
       <main id="chon-set" className="shop-menu">
         <div className="shop-menu-head">
-          <h2>Tự soạn set của bạn</h2>
+          <h2>Thực đơn</h2>
           <p className="shop-sub">Chọn cỡ set, rồi chọn số hũ cho từng vị đến khi đủ.</p>
         </div>
 
@@ -491,109 +410,111 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
             </div>
             )}
 
-            <div className="shop-grid">
-              {lineItems.map((item) => {
-                const [c1, c2] = flavorColors(item.name)
-                const image = menuImage(item)
-                const note = flavorNote(item.name)
-                const single = isSingle(item)
-                const soldOut = isSoldOut(item)
-                const n = soldOut ? 0 : single ? singleQty(cart, item.id) : (mix[item.id] ?? 0)
-                const ok = !soldOut && (single ? item.price !== null : selectable(item, size, store))
-                return (
-                  <div key={item.id} className="shop-card-wrap">
-                  <article className={`shop-card${n > 0 ? ' is-picked' : ''}${soldOut ? ' is-soldout' : ok && !isLineGom ? '' : ' is-out'}`}>
-                    <div className="shop-art" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} aria-hidden="true">
-                      {isLineGom && <span className="shop-badge-gom">Chờ mở gom</span>}
-                      {image ? <img src={image.src} alt="" loading="lazy" width={520} height={430} style={frameStyle(image.frame)} /> : <span>{flavorEmoji(item.name)}</span>}
-                      {soldOut && !isLineGom && <span className="shop-soldout-tag">Hết hàng</span>}
-                      <AnimatePresence>
-                        {n > 0 && !isLineGom && (
-                          <m.span key="picked" className="shop-picked" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={SPRING}>
-                            {n}
-                          </m.span>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                    <div className="shop-body">
-                      <div className="shop-title">
-                        <h3>{flavorTitle(item.name)}</h3>
-                        {note && <p className="shop-note">{note}</p>}
+            <div className="shop-menu-items">
+              <div className="shop-grid">
+                {lineItems.map((item) => {
+                  const [c1, c2] = flavorColors(item.name)
+                  const image = menuImage(item)
+                  const note = flavorNote(item.name)
+                  const single = isSingle(item)
+                  const soldOut = isSoldOut(item)
+                  const n = soldOut ? 0 : single ? singleQty(cart, item.id) : (mix[item.id] ?? 0)
+                  const ok = !soldOut && (single ? item.price !== null : selectable(item, size, store))
+                  return (
+                    <div key={item.id} className="shop-card-wrap">
+                    <article className={`shop-card${n > 0 ? ' is-picked' : ''}${soldOut ? ' is-soldout' : ok && !isLineGom ? '' : ' is-out'}`}>
+                      <div className="shop-art" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})` }} aria-hidden="true">
+                        {isLineGom && <span className="shop-badge-gom">Chờ mở gom</span>}
+                        {image ? <img src={image.src} alt="" loading="lazy" width={520} height={430} style={frameStyle(image.frame)} /> : <span>{flavorEmoji(item.name)}</span>}
+                        {soldOut && !isLineGom && <span className="shop-soldout-tag">Hết hàng</span>}
+                        <AnimatePresence>
+                          {n > 0 && !isLineGom && (
+                            <m.span key="picked" className="shop-picked" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={SPRING}>
+                              {n}
+                            </m.span>
+                          )}
+                        </AnimatePresence>
                       </div>
-                      {(single || perJar) && item.price !== null && (
-                        <p className="shop-price">
-                          {vnd(item.price)}
-                          <small> / {unitOf(item.name)}</small>
-                        </p>
-                      )}
-                      {isLineGom ? (
-                        <div className="shop-btn-disabled">
-                          <span className="shop-dot-amber" aria-hidden="true" />
-                          Chờ mở gom
+                      <div className="shop-body">
+                        <div className="shop-title">
+                          <h3>{flavorTitle(item.name)}</h3>
+                          {note && <p className="shop-note">{note}</p>}
                         </div>
-                      ) : ok && single ? (
-                        <div className="shop-qty" role="group" aria-label={`Số lượng ${item.name}`}>
-                          <m.button type="button" aria-label={`Bớt ${item.name}`} disabled={n === 0} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCart((c) => setSingleQty(c, item, n - 1))}>
-                            −
-                          </m.button>
-                          <PopNumber value={n} />
-                          <m.button type="button" aria-label={`Thêm ${item.name}`} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCart((c) => setSingleQty(c, item, n + 1))}>
-                            +
-                          </m.button>
-                        </div>
-                      ) : ok ? (
-                        <div className="shop-qty" role="group" aria-label={`Số hũ ${item.name}`}>
-                          <m.button type="button" aria-label={`Bớt ${item.name}`} disabled={n === 0} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setMix((mx) => changeMix(mx, item.id, -1, size))}>
-                            −
-                          </m.button>
-                          <PopNumber value={n} />
-                          <m.button type="button" aria-label={`Thêm ${item.name}`} disabled={picked >= size} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setMix((mx) => changeMix(mx, item.id, 1, size))}>
-                            +
-                          </m.button>
-                        </div>
-                      ) : soldOut ? (
-                        <p className="shop-soldout-note">Tạm hết hôm nay</p>
-                      ) : (
-                        <p className="shop-note">Chưa có giá</p>
-                      )}
+                        {(single || perJar) && item.price !== null && (
+                          <p className="shop-price">
+                            {vnd(item.price)}
+                            <small> / {unitOf(item.name)}</small>
+                          </p>
+                        )}
+                        {isLineGom ? (
+                          <div className="shop-btn-disabled">
+                            <span className="shop-dot-amber" aria-hidden="true" />
+                            Chờ mở gom
+                          </div>
+                        ) : ok && single ? (
+                          <div className="shop-qty" role="group" aria-label={`Số lượng ${item.name}`}>
+                            <m.button type="button" aria-label={`Bớt ${item.name}`} disabled={n === 0} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCart((c) => setSingleQty(c, item, n - 1))}>
+                              −
+                            </m.button>
+                            <PopNumber value={n} />
+                            <m.button type="button" aria-label={`Thêm ${item.name}`} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCart((c) => setSingleQty(c, item, n + 1))}>
+                              +
+                            </m.button>
+                          </div>
+                        ) : ok ? (
+                          <div className="shop-qty" role="group" aria-label={`Số hũ ${item.name}`}>
+                            <m.button type="button" aria-label={`Bớt ${item.name}`} disabled={n === 0} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => updateMix(item.id, -1)}>
+                              −
+                            </m.button>
+                            <PopNumber value={n} />
+                            <m.button type="button" aria-label={`Thêm ${item.name}`} disabled={picked >= size} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => updateMix(item.id, 1)}>
+                              +
+                            </m.button>
+                          </div>
+                        ) : soldOut ? (
+                          <p className="shop-soldout-note">Tạm hết hôm nay</p>
+                        ) : (
+                          <p className="shop-note">Chưa có giá</p>
+                        )}
+                      </div>
+                    </article>
                     </div>
-                  </article>
-                  </div>
-                )
-              })}
-            </div>
+                  )
+                })}
+              </div>
 
-            {!singleLine && !isLineGom && !lineSoldOut && (
-            <div className={`shop-builder${count > 0 ? ' has-cartbar' : ''}`} aria-live="polite">
-              <div className="shop-builder-info">
-                <div className={`shop-dots shop-dots-${size}`} aria-hidden="true">
-                  {Array.from({ length: size }, (_, i) => (
-                    <m.span key={i} className={i < picked ? 'on' : undefined} animate={{ scale: i < picked ? 1 : 0.85 }} transition={SPRING} />
-                  ))}
+              {!singleLine && !isLineGom && !lineSoldOut && (
+              <div className={`shop-builder${count > 0 ? ' has-cartbar' : ''}`} aria-live="polite">
+                <div className="shop-builder-info">
+                  <div className={`shop-dots shop-dots-${size}`} aria-hidden="true">
+                    {Array.from({ length: size }, (_, i) => (
+                      <m.span key={i} className={i < picked ? 'on' : undefined} animate={{ scale: i < picked ? 1 : 0.85 }} transition={SPRING} />
+                    ))}
+                  </div>
+                  <div>
+                    <strong>
+                      Set {size} hũ: đã chọn {picked}/{size}
+                    </strong>
+                    <p>{picked > 0 ? mixLabel(mix, items) : 'Bấm + ở các vị bên trên để chọn.'}</p>
+                  </div>
                 </div>
-                <div>
-                  <strong>
-                    Set {size} hũ: đã chọn {picked}/{size}
-                  </strong>
-                  <p>{picked > 0 ? mixLabel(mix, items) : 'Bấm + ở các vị bên trên để chọn.'}</p>
+                <div className="shop-builder-actions">
+                  <div className="shop-qty" role="group" aria-label="Số set giống nhau">
+                    <m.button type="button" aria-label="Giảm số set" disabled={copies <= 1} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCopies((c) => Math.max(1, c - 1))}>
+                      −
+                    </m.button>
+                    <PopNumber value={copies} />
+                    <m.button type="button" aria-label="Tăng số set" whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCopies((c) => Math.min(99, c + 1))}>
+                      +
+                    </m.button>
+                  </div>
+                  <m.button type="button" className="shop-add" disabled={unitPrice === null} whileTap={unitPrice === null ? undefined : { scale: 0.97 }} transition={SPRING} onClick={addToCart}>
+                    {unitPrice === null ? `Chọn đủ ${size} hũ` : `Thêm ${copies} set · ${vnd(unitPrice * copies)}`}
+                  </m.button>
                 </div>
               </div>
-              <div className="shop-builder-actions">
-                <div className="shop-qty" role="group" aria-label="Số set giống nhau">
-                  <m.button type="button" aria-label="Giảm số set" disabled={copies <= 1} whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCopies((c) => Math.max(1, c - 1))}>
-                    −
-                  </m.button>
-                  <PopNumber value={copies} />
-                  <m.button type="button" aria-label="Tăng số set" whileTap={{ scale: 0.85 }} transition={SPRING} onClick={() => setCopies((c) => Math.min(99, c + 1))}>
-                    +
-                  </m.button>
-                </div>
-                <m.button type="button" className="shop-add" disabled={unitPrice === null} whileTap={unitPrice === null ? undefined : { scale: 0.97 }} transition={SPRING} onClick={addToCart}>
-                  {unitPrice === null ? `Chọn đủ ${size} hũ` : `Thêm ${copies} set · ${vnd(unitPrice * copies)}`}
-                </m.button>
-              </div>
+              )}
             </div>
-            )}
           </>
         )}
       </main>
@@ -627,7 +548,7 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
             <img className="shop-logo" src="/shop/hogi-logo.png" alt="" width={44} height={44} />
             <div>
               <strong>{store.name}</strong>
-              <p>Cảm ơn bạn đã ủng hộ 🌿</p>
+              <p>Cảm ơn bạn đã ủng hộ Hogi.</p>
             </div>
           </div>
           {(store.phone || store.domain) && (
@@ -645,7 +566,7 @@ export function ShopPage({ code: fixedCode }: { code?: string }) {
                   rel="noopener noreferrer"
                   onClick={onContactHangout}
                 >
-                  {copiedContact ? 'Đã chép ' + hangoutEmail(store.domain) + ' ✓' : `Nhắn Hangout ${hangoutEmail(store.domain)}`}
+                  {`Nhắn Hangout ${hangoutEmail(store.domain)}`}
                 </a>
               )}
             </div>

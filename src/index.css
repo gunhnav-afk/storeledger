@@ -817,13 +817,36 @@ th {
   background: var(--ok-bg);
   color: var(--ok-fg);
 }
-.badge-low {
+.badge-low,
+.badge-warn {
   background: var(--low-bg);
   color: var(--low-fg);
 }
-.badge-out {
+.badge-out,
+.badge-bad {
   background: var(--out-bg);
   color: var(--out-fg);
+}
+.badge-info {
+  background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+  color: var(--chart-1);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+.icon-btn:hover {
+  color: var(--text-h);
+  background: var(--surface-2);
 }
 
 /* Form nhập liệu */
@@ -1580,7 +1603,7 @@ button.block {
 }
 .tabs-head h1 {
   margin: 0;
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: 18px;
   line-height: 1.2;
   overflow-wrap: break-word;
 }
@@ -2522,7 +2545,7 @@ select option {
   left: 0;
   z-index: 30;
   width: 300px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vi - 24px);
   padding: 12px;
   border-radius: 16px;
   border: 1px solid var(--border);
@@ -3104,7 +3127,7 @@ input.overridden {
 
 .chat-card {
   width: 360px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vi - 32px);
   height: 500px;
   max-height: calc(100vh - 100px);
   background: var(--surface);
@@ -3758,8 +3781,14 @@ input.overridden {
 }
 
 .shop-loading-err-icon {
-  font-size: 48px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
   margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--s-soft);
+  color: var(--s-green-dark);
 }
 
 .shop-loading-card .shop-cta {
@@ -3990,7 +4019,7 @@ input.overridden {
 .shop-menu {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 32px var(--shop-px, 20px) 48px;
+  padding: clamp(24px, 3.5vw, 44px) var(--shop-px, 20px) 48px;
 }
 .shop-menu-head h2 {
   margin: 0 0 4px;
@@ -4845,6 +4874,7 @@ input.overridden {
   resize: vertical;
 }
 .shop-field input:focus,
+.shop-field select:focus,
 .shop-field textarea:focus {
   outline: 2px solid var(--s-green);
   outline-offset: 1px;
@@ -4955,17 +4985,6 @@ input.overridden {
   grid-template-columns: 1fr auto;
   background: #fff;
   border: 1px solid var(--s-line);
-}
-.shop-field select {
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 14px;
-  border: 1px solid var(--s-line);
-  border-radius: 999px;
-  background: var(--s-card);
-  color: var(--s-ink);
-  font-family: inherit;
-  font-size: 16px;
 }
 .shop-order-code {
   margin: 0;
@@ -5711,7 +5730,7 @@ input.overridden {
   align-items: center;
   gap: 12px;
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vi - 32px);
   padding: 10px 12px 10px 16px;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -6447,7 +6466,6 @@ input.overridden {
     padding-right: 16px;
   }
   .tabs-head h1 {
-    font-size: 18px;
     padding-left: 12px;
   }
   .tabs {
@@ -6461,13 +6479,15 @@ input.overridden {
 }
 @media (max-width: 1279px) {
   .tabs-head { margin-bottom: 16px; }
-  .tabs-head h1 { font-size: 18px; }
 }
 .shop-hero .shop-cta {
   background: var(--s-green-dark);
   color: var(--s-card);
   border-radius: 8px;
   box-shadow: none;
+}
+.shop-hero .shop-cta:hover {
+  background: var(--s-green);
 }
 .shop-hero .shop-cta-ghost {
   padding-inline: 0;
@@ -6477,10 +6497,13 @@ input.overridden {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.shop-hero .shop-cta-ghost:hover {
+  background: transparent;
+  color: var(--s-green);
+}
 .shop-hero a:focus-visible { outline: 2px solid var(--s-green-dark); }
 .shop-menu-head {
   border-color: var(--s-line);
   margin-bottom: 20px;
 }
 .shop-menu-head .shop-sub { margin-bottom: 0; }
-.shop-menu { padding-top: clamp(24px, 3.5vw, 44px); }

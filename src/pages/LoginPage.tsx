@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation } from 'react-router-dom'
 import { LanguageSelect } from '../components/LanguageSelect'
+import { PasswordInput } from '../components/PasswordInput'
 import { Logo } from '../components/Logo'
 import { BRAND_NAME, BRAND_SLOGAN } from '../lib/brand'
 import { useI18n } from '../lib/i18n'
@@ -73,7 +74,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login">
+    <main className="login">
       <div className="login-lang">
         <LanguageSelect />
       </div>
@@ -100,7 +101,7 @@ export function LoginPage() {
           {t('Đăng nhập nhanh với tài khoản Google. Tài khoản mới sẽ vào hàng chờ để quản trị duyệt.')}
         </p>
 
-        {error && <p className="error">{t(error)}</p>}
+        {error && <p className="error" role="alert">{t(error)}</p>}
 
         <div className="login-divider">
           <span>{t('hoặc')}</span>
@@ -113,8 +114,7 @@ export function LoginPage() {
           </label>
           <label>
             {t('Mật khẩu')}
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               required
               {...register('password')}
@@ -125,6 +125,6 @@ export function LoginPage() {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   )
 }

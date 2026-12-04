@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../lib/toast'
@@ -46,6 +46,7 @@ interface ShopCartModalProps {
 // báo cho quán) -> lúc đó mới hiện mã QR chuyển khoản có sẵn số tiền + nội dung, kèm tải QR / tải hoá đơn / nhắn Hangout.
 export function ShopCartModal({ open, onClose, storeCode, cart, items, store, onSetLineQty, onPlaced }: ShopCartModalProps) {
   const toast = useToast()
+  const dialogRef = useRef<HTMLDivElement>(null)
   const [customer, setCustomer] = useState<Customer>(EMPTY_CUSTOMER)
   const [tried, setTried] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -62,13 +63,22 @@ export function ShopCartModal({ open, onClose, storeCode, cart, items, store, on
     onClose()
   }
 
-  // Đóng hộp thoại bằng phím Esc
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    const trigger = document.activeElement
+    dialogRef.current?.focus()
+    return () => {
+      const target = trigger instanceof HTMLElement && trigger.isConnected
+        ? trigger
+        : document.querySelector<HTMLElement>('.shop-cart-btn')
+      target?.focus()
+    }
+  }, [open])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (open && dialog && !dialog.contains(document.activeElement)) dialog.focus()
+  }, [open, placed, cart.length])
 
   const total = useMemo(() => cartTotal(cart), [cart])
   const { bank, pay } = store
@@ -190,6 +200,24 @@ export function ShopCartModal({ open, onClose, storeCode, cart, items, store, on
     <m.div key="shop-modal" className="shop-modal-backdrop" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
       <m.div
         className="shop-modal"
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close()
+          if (event.key !== 'Tab') return
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+            'a[href], button:enabled, input:enabled, select:enabled, textarea:enabled',
+          )).filter((control) => control.getClientRects().length > 0)
+          const first = controls[0]
+          const last = controls.at(-1)
+          if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+            event.preventDefault()
+            last?.focus()
+          } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault()
+            first?.focus()
+          }
+        }}
         role="dialog"
         aria-modal="true"
         aria-label="Đơn đặt trước của bạn"
@@ -200,7 +228,7 @@ export function ShopCartModal({ open, onClose, storeCode, cart, items, store, on
         transition={SOFT_SPRING}
       >
         <div className="shop-modal-head">
-          <h3>{placed ? 'Đặt hàng thành công 🎉' : 'Đơn đặt trước của bạn 🥣'}</h3>
+          <h3>{placed ? 'Đặt hàng thành công' : 'Đơn đặt trước của bạn'}</h3>
           <button type="button" aria-label="Đóng" onClick={close}>
             ×
           </button>
@@ -342,13 +370,15 @@ export function ShopCartModal({ open, onClose, storeCode, cart, items, store, on
             <h4 className="shop-modal-title">Thông tin nhận hàng</h4>
             <div className="shop-field-row">
               <label className="shop-field">
-                <input type="text" value={customer.domain} onChange={(e) => setField({ domain: e.target.value })} placeholder="Domain *" title="Domain nội bộ, vd: huong.vu3" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                Domain nội bộ
+                <input required type="text" value={customer.domain} onChange={(e) => setField({ domain: e.target.value })} placeholder="vd: huong.vu3" title="Domain nội bộ, vd: huong.vu3" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                 {err('domain')}
               </label>
               <label className="shop-field shop-field-floor">
+                Tầng giao hàng
                 {store.floors ? (
-                  <select value={customer.floor} onChange={(e) => setField({ floor: e.target.value })} aria-label="Tầng">
-                    <option value="">Tầng *</option>
+                  <select required value={customer.floor} onChange={(e) => setField({ floor: e.target.value })} aria-label="Tầng">
+                    <option value="">Chọn tầng</option>
                     {store.floors.map((f) => (
                       <option key={f} value={f}>
                         Tầng {f}
@@ -356,7 +386,7 @@ export function ShopCartModal({ open, onClose, storeCode, cart, items, store, on
                     ))}
                   </select>
                 ) : (
-                  <input type="text" inputMode="numeric" value={customer.floor} onChange={(e) => setField({ floor: e.target.value })} placeholder="Tầng *" />
+                  <input required type="text" value={customer.floor} onChange={(e) => setField({ floor: e.target.value })} placeholder="vd: F6" />
                 )}
                 {err('floor')}
               </label>

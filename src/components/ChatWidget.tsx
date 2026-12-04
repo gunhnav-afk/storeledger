@@ -370,7 +370,7 @@ export function ChatWidget() {
         <button
           ref={toggleRef}
           type="button"
-          className={`chat-toggle-btn${unreadCount > 0 ? ' has-unread' : ''}${loading ? ' is-loading' : ''}`}
+          className={`chat-toggle-btn${loading ? ' is-loading' : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
