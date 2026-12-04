@@ -189,25 +189,14 @@ function ProductsManager({
     if (nextRaw === null) return
     const nextName = nextRaw.trim()
     if (!nextName || nextName === oldCategory) return
-    const ids = catalog.products.filter((p) => (p.category ?? '') === oldCategory).map((p) => p.id)
-    if (ids.length === 0) return
-    const { error: prodErr } = await supabase.from('products').update({ category: nextName }).in('id', ids)
-    if (prodErr) return setResult({ ok: false, text: errorMessage(prodErr) })
-    if (catalog.hiddenCategories.includes(oldCategory)) {
-      const nextHidden = [...new Set(catalog.hiddenCategories.map((c) => (c === oldCategory ? nextName : c)))]
-      await supabase.from('stores').update({ public_hidden_categories: nextHidden }).eq('id', storeId)
-    }
-    const { data: setPriceRows } = await supabase.from('storefront_set_prices').select('*').eq('store_id', storeId)
-    if (setPriceRows?.some((r) => r.category === oldCategory)) {
-      await supabase.rpc('save_storefront_set_prices', {
-        p_store_id: storeId,
-        p_rules: setPriceRows.map((r) => ({
-          size: r.set_size,
-          product_id: r.product_id,
-          category: r.category === oldCategory ? nextName : r.category,
-          price: Number(r.price),
-        })),
-      })
+    const { error } = await supabase.rpc('rename_storefront_category', {
+      p_store_id: storeId,
+      p_old_category: oldCategory,
+      p_new_category: nextName,
+    })
+    if (error) {
+      const message = error.code === '23505' ? 'Danh mục đích đã có giá cho cùng cỡ set' : errorMessage(error)
+      return setResult({ ok: false, text: message })
     }
     clearCachedMenu(code)
     toast.success(t('Đã đổi danh mục "{old}" thành "{name}"', { old: oldCategory, name: nextName }))

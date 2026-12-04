@@ -7,6 +7,7 @@ export type AuthState = {
   profile: Profile | null
   // true cho tới khi biết đã đăng nhập hay chưa và đã tải xong profile
   loading: boolean
+  profileError: boolean
   isAdmin: boolean
   isSuperAdmin: boolean
   isPending: boolean

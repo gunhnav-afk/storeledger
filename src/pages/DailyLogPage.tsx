@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DatePicker } from '../components/DatePicker'
 import { DailyCalendar } from './DailyCalendar'
 import { supabase } from '../lib/supabase'
+import { fetchAll } from '../lib/fetchAll'
 import { LANGUAGES, useI18n, type Translate } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import {
@@ -100,19 +101,19 @@ function DailyLog({ storeId, storeName, partner }: { storeId: string; storeName:
     const args = { p_store_id: storeId, p_from: range.from, p_to: to }
     Promise.all([
       supabase.rpc('get_daily_summary', args),
-      supabase.rpc('get_daily_product_log', args),
-      supabase
+      fetchAll((a, b) => supabase.rpc('get_daily_product_log', args).order('day').order('product_id').range(a, b)),
+      fetchAll((a, b) => supabase
         .from('stock_transfers')
         .select('product_id, transfer_date, quantity, destination, note')
         .eq('store_id', storeId)
         .or('destination.eq.company,destination.eq.home')
         .gte('transfer_date', range.from)
-        .lte('transfer_date', to),
+        .lte('transfer_date', to).order('id').range(a, b)),
     ]).then(([summary, products, company]) => {
       if (cancelled) return
-      const error = summary.error ?? products.error ?? company.error
+      const error = summary.error
       const companyMap = new Map<string, number>()
-      for (const r of company.data ?? []) {
+      for (const r of company) {
         const k = `${r.product_id}|${r.transfer_date}`
         if (r.destination === 'company') {
           companyMap.set(k, (companyMap.get(k) ?? 0) + r.quantity)
@@ -124,10 +125,12 @@ function DailyLog({ storeId, storeName, partner }: { storeId: string; storeName:
       setResult({
         key,
         summary: summary.data ?? [],
-        products: products.data ?? [],
+        products,
         company: companyMap,
         error: error ? errorMessage(error) : null,
       })
+    }).catch((e) => {
+      if (!cancelled) setResult({ key, summary: [], products: [], company: new Map(), error: errorMessage(e) })
     })
     return () => {
       cancelled = true

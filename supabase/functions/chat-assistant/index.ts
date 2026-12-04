@@ -133,14 +133,13 @@ const BASE_TOOLS = [
 
 const SUPER_ADMIN_TOOL = {
   name: "get_security_audit",
-  description: "Báo cáo bảo mật và danh sách tài khoản quản trị của hệ thống nhà hàng (chỉ Super Admin).",
+  description: "Tóm tắt chính sách bảo mật và số tài khoản quản trị theo vai trò (chỉ Super Admin).",
   parameters: { type: "OBJECT", properties: {} },
 };
 
 function getToolsForRole(role: ChatRole) {
-  const list = [...BASE_TOOLS];
-  if (role === "super_admin") list.push(SUPER_ADMIN_TOOL);
-  return [{ functionDeclarations: list }];
+  const functionDeclarations = role === "super_admin" ? [...BASE_TOOLS, SUPER_ADMIN_TOOL] : BASE_TOOLS;
+  return [{ functionDeclarations }];
 }
 
 async function rest(authHeader: string, path: string, init?: { rpc?: Record<string, unknown>; method?: string }): Promise<unknown> {
@@ -183,13 +182,10 @@ async function runTool(authHeader: string, catalog: Catalog, name: string, args:
       if (role !== "super_admin") {
         return { error: "Bạn là Admin cửa hàng. Thông tin bảo mật và cấu hình hệ thống cấp cao chỉ dành riêng cho Super Admin." };
       }
-      const users = (await rest(authHeader, "rpc/admin_list_users")) as { email: string; full_name: string; role: string; status: string }[];
+      const users = (await rest(authHeader, "rpc/admin_list_users") ?? []) as { role: string }[];
       return {
-        security_level: "Cao",
-        super_admin: SUPER_ADMIN_EMAIL,
-        admin_accounts: (users ?? [])
-          .filter((u) => u.role === "super_admin" || u.role === "admin")
-          .map((u) => ({ email: u.email, name: u.full_name, role: u.role })),
+        admin_count: users.filter((user) => user.role === "admin").length,
+        super_admin_count: users.filter((user) => user.role === "super_admin").length,
         security_policies: [
           "Row Level Security (RLS) kích hoạt trên toàn bộ các bảng dữ liệu",
           "Giá vốn, doanh thu và chi phí chỉ admin/super_admin được truy cập",
@@ -197,7 +193,6 @@ async function runTool(authHeader: string, catalog: Catalog, name: string, args:
           "Mã hóa các khóa bảo mật qua Supabase Vault",
           "Phân quyền 3 cấp: Super Admin > Admin > Nhân viên",
         ],
-        system_status: "Hệ thống bảo mật và vận hành nhà hàng đang hoạt động bình thường.",
       };
     }
     if (name === "remember") {
@@ -579,7 +574,7 @@ async function askModels(
     let next = 0;
     let inflight = 0;
     let finished = false;
-    let timer: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (value: { content: Content; model: string } | null) => {
       if (finished) return;
       finished = true;

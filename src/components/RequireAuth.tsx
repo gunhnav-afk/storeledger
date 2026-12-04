@@ -5,7 +5,7 @@ import { DEFAULT_MASTER_ADMIN_EMAIL } from '../lib/brand'
 import { ErrorPage } from './ErrorPage'
 
 export function RequireAuth() {
-  const { session, profile, loading, signOut } = useAuth()
+  const { session, profile, loading, profileError, refreshProfile, signOut } = useAuth()
   const { t } = useI18n()
   const location = useLocation()
   const contactEmail = (import.meta.env.VITE_MASTER_ADMIN_EMAIL || DEFAULT_MASTER_ADMIN_EMAIL).trim()
@@ -24,6 +24,19 @@ export function RequireAuth() {
           <Link to="/login" state={{ from: location.pathname }} className="button primary">
             {t('Đăng nhập')}
           </Link>
+        </ErrorPage>
+      </div>
+    )
+  }
+  if (profileError) {
+    return (
+      <div className="error-screen">
+        <ErrorPage
+          code={503}
+          title={t('Không tải được hồ sơ tài khoản')}
+          message={t('Vui lòng thử tải lại hồ sơ.')}
+        >
+          <button type="button" className="primary" onClick={refreshProfile}>{t('Tải lại')}</button>
         </ErrorPage>
       </div>
     )

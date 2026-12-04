@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { fetchAll } from '../lib/fetchAll'
 import { useI18n } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { useToast } from '../lib/toast'
@@ -20,6 +21,13 @@ import { Icon } from '../components/Icon'
 import { PreorderInvoiceModal } from '../components/PreorderInvoiceModal'
 import type { Preorder, PreorderStatus, Store } from '../types/database'
 
+const HISTORY_PAGE_SIZE = 50
+// Khớp luồng nextStatus: đơn chuyển khoản chờ giao, đơn tiền mặt đã giao chờ thu tiền.
+const OPEN_ORDERS = 'status.in.(new,confirmed),and(status.eq.paid,payment.eq.transfer),and(status.eq.delivered,payment.eq.cash)'
+const HISTORY_STATUSES = ['paid', 'delivered', 'cancelled'] as const
+type OrderFilter = PreorderStatus | 'open' | 'all'
+type HistoryPage = { filter: OrderFilter; page: number; rows: Preorder[]; hasMore: boolean; error: string | null }
+
 const time = (iso: string) => {
   const d = new Date(iso)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
@@ -37,36 +45,73 @@ function Preorders({ store }: { store: Store }) {
   const { t } = useI18n()
   const toast = useToast()
   const confirm = useConfirm()
-  const [rows, setRows] = useState<Preorder[] | null>(null)
+  const [openRows, setOpenRows] = useState<Preorder[] | null>(null)
+  const [historyCounts, setHistoryCounts] = useState<number[] | null>(null)
+  const [history, setHistory] = useState<HistoryPage | null>(null)
+  const [page, setPage] = useState(0)
   const [payInfo, setPayInfo] = useState<StorePaymentInfo>(() => storePaymentInfo(store))
   const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<PreorderStatus | 'open' | 'all'>('open')
+  const [filter, setFilter] = useState<OrderFilter>('open')
   const [version, setVersion] = useState(0)
   const [busy, setBusy] = useState<string | null>(null)
-  const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(null)
+  const [invoiceOrder, setInvoiceOrder] = useState<Preorder | null>(null)
   const [permission, setPermission] = useState(() => ('Notification' in window ? Notification.permission : 'denied'))
 
   useEffect(() => {
     let cancelled = false
     Promise.all([
-      supabase.from('preorders').select('*').eq('store_id', storeId).order('created_at', { ascending: false }).limit(300),
+      fetchAll((a, b) => supabase.from('preorders').select('*').eq('store_id', storeId).or(OPEN_ORDERS)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(a, b)),
       supabase
         .from('stores')
         .select('name, public_phone, public_contact_domain, public_bank_code, public_bank_account, public_bank_holder, public_qr_payload, public_qr_label')
         .eq('id', storeId)
         .single(),
-    ]).then(([ordersRes, storeRes]) => {
+    ]).then(([orders, storeRes]) => {
       if (cancelled) return
-      if (ordersRes.error) return setError(errorMessage(ordersRes.error))
-      setRows(ordersRes.data)
-      if (!storeRes.error && storeRes.data) {
-        setPayInfo(storePaymentInfo(storeRes.data as Store))
-      }
+      setError(null)
+      setOpenRows(orders)
+      if (!storeRes.error && storeRes.data) setPayInfo(storePaymentInfo(storeRes.data as Store))
+    }).catch((e) => {
+      if (!cancelled) setError(errorMessage(e))
     })
     return () => {
       cancelled = true
     }
   }, [storeId, version])
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all(HISTORY_STATUSES.map((status) =>
+      supabase.from('preorders').select('id', { count: 'exact', head: true }).eq('store_id', storeId).eq('status', status),
+    )).then((results) => {
+      if (!cancelled) setHistoryCounts(results.some((r) => r.error) ? null : results.map((r) => r.count ?? 0))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [storeId, version])
+
+  useEffect(() => {
+    if (filter === 'open') return
+    let cancelled = false
+    const start = page * HISTORY_PAGE_SIZE
+    const query = supabase.from('preorders').select('*').eq('store_id', storeId)
+    if (filter !== 'all') query.eq('status', filter)
+    query.order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(start, start + HISTORY_PAGE_SIZE).then(({ data, error: e }) => {
+        if (cancelled) return
+        setHistory({
+          filter, page,
+          rows: data?.slice(0, HISTORY_PAGE_SIZE) ?? [],
+          hasMore: (data?.length ?? 0) > HISTORY_PAGE_SIZE,
+          error: e ? errorMessage(e) : null,
+        })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [storeId, version, filter, page])
 
   // Tải lại khi có đơn mới / đổi trạng thái
   useEffect(() => {
@@ -93,9 +138,11 @@ function Preorders({ store }: { store: Store }) {
     const { error: e } = await supabase.from('preorders').update({ payment: 'transfer' }).eq('id', order.id)
     setBusy(null)
     if (e) return toast.error(errorMessage(e))
-    setRows((prev) => prev?.map((r) => (r.id === order.id ? { ...r, payment: 'transfer' } : r)) ?? prev)
+    const updated = { ...order, payment: 'transfer' as const }
+    setOpenRows((prev) => prev?.map((r) => r.id === order.id ? updated : r) ?? prev)
+    setHistory((prev) => prev && { ...prev, rows: prev.rows.map((r) => r.id === order.id ? updated : r) })
     toast.success(t('Đã đổi đơn {code} sang chuyển khoản', { code: order.code }))
-    if (openInvoice) setInvoiceOrderId(order.id)
+    setInvoiceOrder((prev) => openInvoice || prev?.id === order.id ? updated : prev)
     setVersion((v) => v + 1)
   }
 
@@ -115,13 +162,18 @@ function Preorders({ store }: { store: Store }) {
     setPermission(await Notification.requestPermission())
   }
 
-  if (error) return <p className="error">{t(error)}</p>
-  if (!rows) return <p className="muted">{t('Đang tải…')}</p>
+  const reload = () => setVersion((v) => v + 1)
+  if (error) return <p className="error">{t(error)} <button type="button" onClick={reload}>{t('Tải lại')}</button></p>
+  if (!openRows) return <p className="muted">{t('Đang tải…')}</p>
 
-  const { counts, openTotal } = summarizePreorders(rows)
-  const shown = rows.filter((r) => (filter === 'all' ? true : filter === 'open' ? !isClosed(r) : r.status === filter))
-  const prepare = itemsToPrepare(rows)
-  const invoiceOrder = invoiceOrderId ? rows.find((r) => r.id === invoiceOrderId) ?? null : null
+  const { counts, openTotal } = summarizePreorders(openRows)
+  const historyPage = history?.filter === filter && history.page === page ? history : null
+  const shown = filter === 'open' ? openRows : historyPage?.rows
+  const prepare = itemsToPrepare(openRows)
+  const filterCount = (status: PreorderStatus) => {
+    const index = HISTORY_STATUSES.findIndex((value) => value === status)
+    return index < 0 ? counts[status] : historyCounts?.[index]
+  }
 
   return (
     <section className="report-stack">
@@ -142,7 +194,7 @@ function Preorders({ store }: { store: Store }) {
         </div>
         <div className="stat">
           <div className="stat-label">{t('Chờ thanh toán / giao')}</div>
-          <div className="stat-value">{counts.confirmed + counts.paid}</div>
+          <div className="stat-value">{counts.confirmed + counts.paid + counts.delivered}</div>
         </div>
         <div className="stat">
           <div className="stat-label">{t('Tiền các đơn đang mở')}</div>
@@ -164,14 +216,23 @@ function Preorders({ store }: { store: Store }) {
       )}
 
       <div className="preset-chips" role="group" aria-label={t('Lọc đơn')}>
-        {(['open', ...PREORDER_STATUSES, 'all'] as const).map((f) => (
-          <button key={f} type="button" className={filter === f ? 'active' : undefined} onClick={() => setFilter(f)}>
-            {f === 'open' ? t('Đang mở') : f === 'all' ? t('Tất cả') : `${t(STATUS_LABEL[f])} (${counts[f]})`}
-          </button>
-        ))}
+        {(['open', ...PREORDER_STATUSES, 'all'] as const).map((f) => {
+          const count = f === 'open' || f === 'all' ? undefined : filterCount(f)
+          const label = f === 'open' ? t('Đang mở') : f === 'all' ? t('Tất cả') : t(STATUS_LABEL[f])
+          return (
+            <button key={f} type="button" className={filter === f ? 'active' : undefined}
+              onClick={() => { setFilter(f); setPage(0) }}>
+              {count === undefined ? label : `${label} (${count})`}
+            </button>
+          )
+        })}
       </div>
 
-      {shown.length === 0 ? (
+      {historyPage?.error ? (
+        <p className="error">{t(historyPage.error)} <button type="button" onClick={reload}>{t('Tải lại')}</button></p>
+      ) : !shown ? (
+        <p className="muted">{t('Đang tải…')}</p>
+      ) : shown.length === 0 ? (
         <p className="muted">{t('Chưa có đơn nào.')}</p>
       ) : (
         <div className="preorder-list">
@@ -216,7 +277,7 @@ function Preorders({ store }: { store: Store }) {
                         <button
                           type="button"
                           className="preorder-tool-btn"
-                          onClick={() => setInvoiceOrderId(o.id)}
+                          onClick={() => setInvoiceOrder(o)}
                         >
                           <Icon name="qr" size={16} />
                           <span>{t('Hoá đơn & QR')}</span>
@@ -241,6 +302,13 @@ function Preorders({ store }: { store: Store }) {
         </div>
       )}
 
+      {filter !== 'open' && (page > 0 || historyPage?.hasMore) && (
+        <div className="row">
+          <button type="button" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{t('Trang trước')}</button>
+          <button type="button" disabled={!historyPage?.hasMore} onClick={() => setPage((p) => p + 1)}>{t('Trang sau')}</button>
+        </div>
+      )}
+
       {invoiceOrder && (
         <PreorderInvoiceModal
           key={invoiceOrder.id}
@@ -248,7 +316,7 @@ function Preorders({ store }: { store: Store }) {
           store={payInfo}
           switching={busy === invoiceOrder.id}
           onSwitchToTransfer={(o) => switchToTransfer(o, false)}
-          onClose={() => setInvoiceOrderId(null)}
+          onClose={() => setInvoiceOrder(null)}
         />
       )}
     </section>

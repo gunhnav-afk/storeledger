@@ -9,7 +9,7 @@ export function ErrorPage({
   message,
   children,
 }: {
-  code: 401 | 403 | 404
+  code: 401 | 403 | 404 | 503
   title: string
   message: string
   children?: ReactNode

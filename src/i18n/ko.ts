@@ -1,5 +1,10 @@
 // Bản dịch ko — khoá là chữ tiếng Việt trong code (xem src/lib/i18n.ts)
 export const ko: Record<string, string> = {
+  'Không tải được hồ sơ tài khoản': '계정 프로필을 불러올 수 없습니다',
+  'Vui lòng thử tải lại hồ sơ.': '프로필을 다시 불러와 주세요.',
+  'Trang trước': '이전 페이지',
+  'Trang sau': '다음 페이지',
+  'Danh mục đích đã có giá cho cùng cỡ set': '대상 카테고리에 같은 세트 크기의 가격이 이미 있습니다',
   'Đang trả lời…': '답변 중…',
   'Xoá cuộc trò chuyện': '대화 내용 삭제',
   'Tin nhắn mới': '새 메시지',

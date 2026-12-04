@@ -14,6 +14,7 @@ import {
 } from 'recharts'
 import { DatePicker } from '../components/DatePicker'
 import { supabase } from '../lib/supabase'
+import { fetchAll } from '../lib/fetchAll'
 import { LANGUAGES, useI18n, type Translate } from '../lib/i18n'
 import { useStore } from '../lib/store'
 import { usesPartnerChannel, usesRevenueEntry } from '../lib/storeFeatures'
@@ -238,11 +239,14 @@ function PnlBlock({ storeId }: { storeId: string }) {
   useEffect(() => {
     if (!valid) return
     let cancelled = false
-    supabase
+    fetchAll((a, b) => supabase
       .rpc('get_pnl', { p_store_id: storeId, p_period: period, p_from: range.from, p_to: range.to })
-      .then(({ data, error }) => {
-        if (cancelled) return
-        setResult({ key, rows: data ?? [], error: error ? errorMessage(error) : null })
+      .order('period_start').range(a, b))
+      .then((rows) => {
+        if (!cancelled) setResult({ key, rows, error: null })
+      })
+      .catch((e) => {
+        if (!cancelled) setResult({ key, rows: [], error: errorMessage(e) })
       })
     return () => {
       cancelled = true

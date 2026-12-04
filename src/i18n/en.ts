@@ -1,5 +1,10 @@
 // Bản dịch en — khoá là chữ tiếng Việt trong code (xem src/lib/i18n.ts)
 export const en: Record<string, string> = {
+  'Không tải được hồ sơ tài khoản': 'Could not load your account profile',
+  'Vui lòng thử tải lại hồ sơ.': 'Please try loading your profile again.',
+  'Trang trước': 'Previous page',
+  'Trang sau': 'Next page',
+  'Danh mục đích đã có giá cho cùng cỡ set': 'The destination category already has a price for the same set size',
   'Đang trả lời…': 'Replying…',
   'Xoá cuộc trò chuyện': 'Clear conversation',
   'Tin nhắn mới': 'New message',

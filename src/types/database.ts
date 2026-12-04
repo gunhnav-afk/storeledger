@@ -857,6 +857,10 @@ export type Database = {
         Args: { p_store_id: string; p_rules: unknown }
         Returns: number
       }
+      rename_storefront_category: {
+        Args: { p_store_id: string; p_old_category: string; p_new_category: string }
+        Returns: undefined
+      }
       // supabase/migrations/20261019090000_purchase_expenses.sql
       record_purchase_expenses: {
         Args: { p_purchase_id: string; p_category: string; p_categories?: Record<string, string> }

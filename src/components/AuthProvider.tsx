@@ -11,7 +11,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
   // Profile gắn với user id đã tải, để biết profile hiện tại có khớp session không
-  const [loaded, setLoaded] = useState<{ userId: string; profile: Profile | null } | null>(null)
+  const [loaded, setLoaded] = useState<{ userId: string; profile: Profile | null; error: boolean } | null>(null)
   const [profileVersion, setProfileVersion] = useState(0)
 
   useEffect(() => {
@@ -37,8 +37,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('*')
       .eq('id', userId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!cancelled) setLoaded({ userId, profile: data })
+      .then(({ data, error }) => {
+        if (!cancelled) setLoaded({ userId, profile: data, error: Boolean(error) })
+      }, () => {
+        if (!cancelled) setLoaded({ userId, profile: null, error: true })
       })
     return () => {
       cancelled = true
@@ -46,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId, profileVersion])
 
   const profile = userId && loaded?.userId === userId ? loaded.profile : null
+  const profileError = userId !== null && loaded?.userId === userId && loaded.error
   const loading = !sessionReady || (userId !== null && loaded?.userId !== userId)
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -75,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       profile,
       loading,
+      profileError,
       isAdmin:
         (profile?.role === 'admin' ||
           profile?.role === 'super_admin' ||
@@ -91,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       refreshProfile,
     }),
-    [session, profile, loading, signIn, signInWithGoogle, signOut, refreshProfile],
+    [session, profile, loading, profileError, signIn, signInWithGoogle, signOut, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

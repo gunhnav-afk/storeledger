@@ -1,5 +1,10 @@
 // Bản dịch ja — khoá là chữ tiếng Việt trong code (xem src/lib/i18n.ts)
 export const ja: Record<string, string> = {
+  'Không tải được hồ sơ tài khoản': 'アカウント情報を読み込めませんでした',
+  'Vui lòng thử tải lại hồ sơ.': 'アカウント情報の読み込みを再試行してください。',
+  'Trang trước': '前のページ',
+  'Trang sau': '次のページ',
+  'Danh mục đích đã có giá cho cùng cỡ set': '変更先のカテゴリには同じセットサイズの価格が設定されています',
   'Đang trả lời…': '回答中…',
   'Xoá cuộc trò chuyện': '会話を削除',
   'Tin nhắn mới': '新しいメッセージ',

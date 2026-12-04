@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { fetchAll } from './fetchAll'
 import { errorMessage, todayVN } from './format'
 import { priceOn, type Allocation } from './analytics/core'
 import type { AnalyticsInput } from './analytics/types'
@@ -41,45 +42,36 @@ export function useAnalyticsData(storeId: string) {
   useEffect(() => {
     let cancelled = false
     const load = async () => {
-      const [products, purchases, batches, transfers, sales, expenses, disposals] = await Promise.all([
-        supabase.from('products').select('*').eq('store_id', storeId),
-        supabase.from('purchases').select('id, purchase_date, note, paid_on').eq('store_id', storeId).order('purchase_date').order('created_at'),
-        supabase.from('stock_batches').select('id, purchase_id, product_id, received_date, initial_qty, unit_cost, qty_home').eq('store_id', storeId),
-        supabase.from('stock_transfers').select('product_id, quantity, transfer_date, destination, note').eq('store_id', storeId),
-        supabase
+      const [products, purchases, batches, transfers, saleRows, expenses, disposalRows, prices] = await Promise.all([
+        fetchAll((a, b) => supabase.from('products').select('*').eq('store_id', storeId).order('id').range(a, b)),
+        fetchAll((a, b) => supabase.from('purchases').select('id, purchase_date, note, paid_on').eq('store_id', storeId).order('purchase_date').order('created_at').order('id').range(a, b)),
+        fetchAll((a, b) => supabase.from('stock_batches').select('id, purchase_id, product_id, received_date, initial_qty, unit_cost, qty_home').eq('store_id', storeId).order('id').range(a, b)),
+        fetchAll((a, b) => supabase.from('stock_transfers').select('product_id, quantity, transfer_date, destination, note').eq('store_id', storeId).order('id').range(a, b)),
+        fetchAll<SaleRow>((a, b) => supabase
           .from('sales')
           .select('sale_date, channel, commission_rate, sale_items(product_id, quantity, unit_price, sale_item_cost_lines(batch_id, quantity, unit_cost))')
-          .eq('store_id', storeId),
+          .eq('store_id', storeId).order('id').range(a, b)),
         // Khoản chi sinh từ nhập kho đã nằm trong giá vốn / vốn nhập nên bỏ qua
-        supabase.from('expenses').select('expense_date, amount').eq('store_id', storeId).is('purchase_id', null),
+        fetchAll((a, b) => supabase.from('expenses').select('expense_date, amount').eq('store_id', storeId).is('purchase_id', null).order('id').range(a, b)),
         // Hàng huỷ (không đủ chất lượng bán) và phần lấy từ từng lô
-        supabase
+        fetchAll<DisposalRow>((a, b) => supabase
           .from('stock_disposals')
           .select('product_id, quantity, disposal_date, location, stock_disposal_lines(batch_id, quantity, unit_cost)')
-          .eq('store_id', storeId),
+          .eq('store_id', storeId).order('id').range(a, b)),
+        fetchAll((a, b) => supabase
+          .from('product_prices').select('product_id, effective_from, sale_price, products!inner(store_id)')
+          .eq('products.store_id', storeId).order('id').range(a, b)),
       ])
-      const firstError = [products, purchases, batches, transfers, sales, expenses, disposals].find((r) => r.error)?.error
-      if (firstError) throw firstError
-
-      const productIds = (products.data ?? []).map((p) => p.id)
-      const prices =
-        productIds.length === 0
-          ? { data: [], error: null }
-          : await supabase.from('product_prices').select('product_id, effective_from, sale_price').in('product_id', productIds)
-      if (prices.error) throw prices.error
-
-      const batchPurchase = new Map((batches.data ?? []).map((b) => [b.id, b.purchase_id]))
-      const saleRows = (sales.data ?? []) as unknown as SaleRow[]
-      const disposalRows = (disposals.data ?? []) as unknown as DisposalRow[]
+      const batchPurchase = new Map(batches.map((b) => [b.id, b.purchase_id]))
       const input: AnalyticsInput = {
-        products: (products.data ?? []).map((p) => ({
+        products: products.map((p) => ({
           id: p.id,
           name: p.name,
           threshold: p.low_stock_threshold,
           tracksStock: p.tracks_stock,
         })),
-        purchases: (purchases.data ?? []).map((p) => ({ id: p.id, date: p.purchase_date, note: p.note, paidOn: p.paid_on })),
-        batchLines: (batches.data ?? []).map((b) => ({
+        purchases: purchases.map((p) => ({ id: p.id, date: p.purchase_date, note: p.note, paidOn: p.paid_on })),
+        batchLines: batches.map((b) => ({
           id: b.id,
           purchaseId: b.purchase_id,
           date: b.received_date,
@@ -99,15 +91,15 @@ export function useAnalyticsData(storeId: string) {
             cost: i.sale_item_cost_lines.reduce((total, c) => total + c.quantity * c.unit_cost, 0),
           })),
         ),
-        transfers: (transfers.data ?? []).map((t) => ({
+        transfers: transfers.map((t) => ({
           date: t.transfer_date,
           productId: t.product_id,
           qty: t.quantity,
           destination: t.destination,
           note: t.note,
         })),
-        expenses: (expenses.data ?? []).map((e) => ({ date: e.expense_date, amount: e.amount })),
-        prices: (prices.data ?? []).map((p) => ({ productId: p.product_id, effectiveFrom: p.effective_from, salePrice: p.sale_price })),
+        expenses: expenses.map((e) => ({ date: e.expense_date, amount: e.amount })),
+        prices: prices.map((p) => ({ productId: p.product_id, effectiveFrom: p.effective_from, salePrice: p.sale_price })),
         disposals: disposalRows.map((d) => ({
           date: d.disposal_date,
           productId: d.product_id,

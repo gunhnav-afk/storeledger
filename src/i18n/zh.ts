@@ -1,5 +1,10 @@
 // Bản dịch zh — khoá là chữ tiếng Việt trong code (xem src/lib/i18n.ts)
 export const zh: Record<string, string> = {
+  'Không tải được hồ sơ tài khoản': '无法加载账户资料',
+  'Vui lòng thử tải lại hồ sơ.': '请重试加载账户资料。',
+  'Trang trước': '上一页',
+  'Trang sau': '下一页',
+  'Danh mục đích đã có giá cho cùng cỡ set': '目标分类已设置相同规格的套餐价格',
   'Đang trả lời…': '正在回复…',
   'Xoá cuộc trò chuyện': '清空对话',
   'Tin nhắn mới': '新消息',

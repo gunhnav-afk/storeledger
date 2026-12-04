@@ -31,7 +31,8 @@ export function RevenueReport({ storeId }: { storeId: string }) {
   const today = todayVN()
   const [period, setPeriod] = useState<PeriodState>(() => initialPeriod('month', today))
   const [loaded, setLoaded] = useState<Loaded | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{ key: string; error: string } | null>(null)
+  const [version, setVersion] = useState(0)
 
   const { range } = period
   const valid = range.from !== '' && range.to !== '' && range.from <= range.to
@@ -41,33 +42,33 @@ export function RevenueReport({ storeId }: { storeId: string }) {
     if (!valid) return
     let cancelled = false
     const prev = previousRange(range)
-    const revenue = (r: Range) =>
-      supabase.from('daily_revenue').select('revenue_date, channel, amount').eq('store_id', storeId).gte('revenue_date', r.from).lte('revenue_date', r.to).limit(5000)
-    const expenses = (r: Range) =>
-      supabase.from('expenses').select('expense_date, category, amount').eq('store_id', storeId).gte('expense_date', r.from).lte('expense_date', r.to).limit(5000)
+    const revenue = (r: Range) => fetchAll((a, b) =>
+      supabase.from('daily_revenue').select('revenue_date, channel, amount').eq('store_id', storeId).gte('revenue_date', r.from).lte('revenue_date', r.to).order('id').range(a, b),
+    )
+    const expenses = (r: Range) => fetchAll((a, b) =>
+      supabase.from('expenses').select('expense_date, category, amount').eq('store_id', storeId).gte('expense_date', r.from).lte('expense_date', r.to).order('id').range(a, b),
+    )
     // Báo cáo mặt hàng có giao với khoảng đang xem (dùng để tách Bún bò khỏi Bún đậu)
     const items = fetchAll<ItemLite>((a, b) =>
       supabase.from('monthly_item_sales').select('category, net, period_start, period_end, item_code').eq('store_id', storeId).lte('period_start', range.to).gte('period_end', range.from).order('period_start').order('item_code').range(a, b),
     )
     Promise.all([revenue(range), expenses(range), revenue(prev), expenses(prev), items]).then(([rev, exp, prevRev, prevExp, itemRows]) => {
       if (cancelled) return
-      const err = rev.error ?? exp.error ?? prevRev.error ?? prevExp.error
-      if (err) return setError(errorMessage(err))
-      setError(null)
+      setFailure(null)
       const byCat = new Map<string, number>()
-      for (const e of exp.data ?? []) byCat.set(e.category, (byCat.get(e.category) ?? 0) + Number(e.amount))
+      for (const e of exp) byCat.set(e.category, (byCat.get(e.category) ?? 0) + Number(e.amount))
       setLoaded({
         key,
-        current: summarize(rev.data ?? [], exp.data ?? [], rate),
-        previous: summarize(prevRev.data ?? [], prevExp.data ?? [], rate),
+        current: summarize(rev, exp, rate),
+        previous: summarize(prevRev, prevExp, rate),
         expensesByCategory: [...byCat].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
         items: itemRows,
       })
-    }).catch((e) => !cancelled && setError(errorMessage(e)))
+    }).catch((e) => !cancelled && setFailure({ key, error: errorMessage(e) }))
     return () => {
       cancelled = true
     }
-  }, [storeId, range, valid, key, rate])
+  }, [storeId, range, valid, key, rate, version])
 
   const filters = <PeriodFilters value={period} today={today} onChange={setPeriod} />
 
@@ -79,7 +80,14 @@ export function RevenueReport({ storeId }: { storeId: string }) {
       </div>
     )
   }
-  if (error) return <p className="error">{t(error)}</p>
+  if (failure?.key === key) {
+    return (
+      <div className="report-stack">
+        {filters}
+        <p className="error">{t(failure.error)} <button type="button" onClick={() => setVersion((v) => v + 1)}>{t('Tải lại')}</button></p>
+      </div>
+    )
+  }
   if (!loaded || loaded.key !== key) {
     return (
       <div className="report-stack">
