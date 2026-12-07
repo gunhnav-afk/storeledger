@@ -46,7 +46,6 @@ export const ko: Record<string, string> = {
   'Bán hàng và kho, không thấy giá vốn / lãi': '판매와 재고, 원가 / 이익은 볼 수 없음',
   'Bán hết nhanh nhất': '가장 빨리 소진',
   'Bán nhanh · Kho chuẩn · Lãi rõ ràng': '빠른 판매 · 정확한 재고 · 명확한 이익',
-  'Bán set mix theo giá thoả thuận, không dùng giá tại quán. Nhập tổng số hũ từng loại của cả đơn bên dưới (ví dụ 10 set × 2 cacao = 20 cacao).': '매장 가격이 아닌 협의 가격으로 믹스 세트를 판매합니다. 아래에 주문 전체의 종류별 총 개수를 입력하세요 (예: 10세트 × 카카오 2 = 카카오 20).',
   'Báo cáo': '보고서',
   'Báo sắp hết khi tổng tồn ≤': '총 재고가 다음 이하일 때 부족 알림 ≤',
   'Bạn chưa đăng nhập': '로그인되지 않았습니다',
@@ -1239,4 +1238,6 @@ export const ko: Record<string, string> = {
   'Không tạo được hoá đơn, vui lòng thử lại.': '영수증을 생성하지 못했습니다. 다시 시도해 주세요.',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '인쇄 창을 열 수 없습니다. 영수증 이미지를 저장해 보세요.',
   'Quản lý YoDẻo': 'YoDeo 스토어 관리',
+  'Hiện món đã ngừng bán ({count})': '판매 중단 상품 보기 ({count})',
+  'Ẩn món đã ngừng bán': '판매 중단 상품 숨기기',
 }

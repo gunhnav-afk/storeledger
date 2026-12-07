@@ -69,6 +69,7 @@ export function useAnalyticsData(storeId: string) {
           name: p.name,
           threshold: p.low_stock_threshold,
           tracksStock: p.tracks_stock,
+          isActive: p.is_active,
         })),
         purchases: purchases.map((p) => ({ id: p.id, date: p.purchase_date, note: p.note, paidOn: p.paid_on })),
         batchLines: batches.map((b) => ({

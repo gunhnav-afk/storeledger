@@ -333,7 +333,6 @@ const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/\p{Diacrit
 export function flavorColors(name: string): [string, string] {
   const n = norm(name)
   if (n.includes('matcha')) return ['#cfe8b0', '#8fb86a']
-  if (n.includes('ca cao') || n.includes('cacao') || n.includes('socola')) return ['#e6c9b3', '#a0694c']
   if (n.includes('nep cam')) return ['#e2c9e6', '#8a5a94']
   if (n.includes('pho mai')) return ['#fbe9a8', '#f0c04a']
   if (n.includes('truyen thong')) return ['#f6efd9', '#e3d2a2']
@@ -354,7 +353,6 @@ export function flavorImage(name: string): string | null {
     return '/shop/flan.jpeg'
   }
   if (n.includes('matcha')) return '/shop/matcha.jpg'
-  if (n.includes('ca cao') || n.includes('cacao') || n.includes('socola')) return '/shop/cacao.jpg'
   if (n.includes('nep cam')) return '/shop/nepcam.jpg'
   if (n.includes('pho mai')) return '/shop/phomai.jpg'
   if (n.includes('truyen thong') || n.includes('nguyen ban')) return '/shop/truyenthong.jpg'
@@ -391,7 +389,6 @@ export function flavorNote(name: string): string | null {
     return 'Mềm mịn, caramel thơm'
   }
   if (n.includes('matcha')) return 'Thơm dịu vị trà xanh'
-  if (n.includes('ca cao') || n.includes('cacao') || n.includes('socola')) return 'Đậm vị sô-cô-la'
   if (n.includes('nep cam')) return 'Dẻo thơm nếp cẩm'
   if (n.includes('pho mai')) return 'Béo mịn vị phô mai'
   if (n.includes('truyen thong') || n.includes('nguyen ban')) return 'Vị nguyên bản, béo dịu'

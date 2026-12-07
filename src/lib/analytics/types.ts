@@ -8,6 +8,8 @@ export type AProduct = {
   threshold: number
   // Chỉ món đếm tồn mới có đợt nhập / tồn kho
   tracksStock: boolean
+  // false = đã ngừng bán (giữ trong lịch sử, bỏ khỏi gợi ý nhập đợt sau)
+  isActive?: boolean
 }
 
 // Một dòng của đợt nhập: một loại trong một đợt

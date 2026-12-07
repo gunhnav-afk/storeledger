@@ -113,6 +113,7 @@ function ProductsManager({
   const [bulk, setBulk] = useState(false)
   // Sản phẩm đang mở khung sửa ảnh trang đặt hàng
   const [imaging, setImaging] = useState<Product | null>(null)
+  const [showInactive, setShowInactive] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const {
     register,
@@ -277,6 +278,10 @@ function ProductsManager({
 
   if (!catalog) return <p className="muted">{t('Đang tải…')}</p>
   if (catalog.error) return <p className="error">{t(catalog.error)}</p>
+
+  const activeProducts = catalog.products.filter((p) => p.is_active)
+  const inactiveCount = catalog.products.length - activeProducts.length
+  const visibleProducts = showInactive ? catalog.products : activeProducts
 
   return (
     <section>
@@ -474,23 +479,30 @@ function ProductsManager({
 
       <div className="section-head">
         <h2>{t('Danh sách sản phẩm')}</h2>
-        {!bulk && (
-          <button
-            type="button"
-            onClick={() => {
-              setResult(null)
-              setEditing(null)
-              setPricing(null)
-              reset(EMPTY)
-              setBulk(true)
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
-          >
-            {t('Đổi giá vốn hàng loạt')}
-          </button>
-        )}
+        <div className="row">
+          {inactiveCount > 0 && (
+            <button type="button" onClick={() => setShowInactive((v) => !v)}>
+              {showInactive ? t('Ẩn món đã ngừng bán') : t('Hiện món đã ngừng bán ({count})', { count: inactiveCount })}
+            </button>
+          )}
+          {!bulk && (
+            <button
+              type="button"
+              onClick={() => {
+                setResult(null)
+                setEditing(null)
+                setPricing(null)
+                reset(EMPTY)
+                setBulk(true)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+            >
+              {t('Đổi giá vốn hàng loạt')}
+            </button>
+          )}
+        </div>
       </div>
-      {catalog.products.length === 0 ? (
+      {visibleProducts.length === 0 ? (
         <p className="muted">{t('Chưa có sản phẩm nào. Thêm sản phẩm ở form phía trên.')}</p>
       ) : (
         <div className="table-wrap">
@@ -505,7 +517,7 @@ function ProductsManager({
               </tr>
             </thead>
             <tbody>
-              {catalog.products.map((row) => {
+              {visibleProducts.map((row) => {
                 const price = catalog.prices.get(row.id)
                 const cost = effectiveAt(catalog.history, row.id, today)?.unit_cost ?? null
                 const image = menuImage(row)

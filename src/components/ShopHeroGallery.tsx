@@ -4,7 +4,7 @@ const photos = [
   { src: 'truyenthong.jpg', name: 'Sữa chua truyền thống', pos: '50% 68%' },
   { src: 'flan.jpeg', name: 'Bánh flan', pos: '50% 50%' },
   { src: 'matcha.jpg', name: 'Sữa chua matcha', pos: '50% 62%' },
-  { src: 'ca-cao.jpg', name: 'Sữa chua ca cao', pos: '50% 62%' },
+  { src: 'phomai.jpg', name: 'Sữa chua phô mai', pos: '50% 35%' },
 ]
 
 export function ShopHeroGallery() {

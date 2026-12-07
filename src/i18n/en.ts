@@ -46,7 +46,6 @@ export const en: Record<string, string> = {
   'Bán hàng và kho, không thấy giá vốn / lãi': 'Sales and stock, cannot see cost / profit',
   'Bán hết nhanh nhất': 'Fastest to sell out',
   'Bán nhanh · Kho chuẩn · Lãi rõ ràng': 'Sell fast · Stock right · Profit clear',
-  'Bán set mix theo giá thoả thuận, không dùng giá tại quán. Nhập tổng số hũ từng loại của cả đơn bên dưới (ví dụ 10 set × 2 cacao = 20 cacao).': 'Mixed sets at an agreed price, not the in-store price. Enter the total jars of each kind for the whole order below (e.g. 10 sets × 2 cacao = 20 cacao).',
   'Báo cáo': 'Reports',
   'Báo sắp hết khi tổng tồn ≤': 'Low-stock alert when total stock ≤',
   'Bạn chưa đăng nhập': 'You are not signed in',
@@ -1239,4 +1238,6 @@ export const en: Record<string, string> = {
   'Không tạo được hoá đơn, vui lòng thử lại.': 'Could not generate invoice, please try again.',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': 'Could not open print dialog, please try downloading the invoice image.',
   'Quản lý YoDẻo': 'YoDeo Retail Admin',
+  'Hiện món đã ngừng bán ({count})': 'Show discontinued ({count})',
+  'Ẩn món đã ngừng bán': 'Hide discontinued',
 }

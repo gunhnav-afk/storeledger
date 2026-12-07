@@ -46,7 +46,6 @@ export const ja: Record<string, string> = {
   'Bán hàng và kho, không thấy giá vốn / lãi': '販売と在庫のみ、原価・利益は見られません',
   'Bán hết nhanh nhất': '最も早く完売',
   'Bán nhanh · Kho chuẩn · Lãi rõ ràng': '素早い販売・正確な在庫・明確な利益',
-  'Bán set mix theo giá thoả thuận, không dùng giá tại quán. Nhập tổng số hũ từng loại của cả đơn bên dưới (ví dụ 10 set × 2 cacao = 20 cacao).': '店頭価格ではなく合意価格でミックスセットを販売します。下に注文全体の種類ごとの合計個数を入力してください（例：10セット × カカオ2 = カカオ20）。',
   'Báo cáo': 'レポート',
   'Báo sắp hết khi tổng tồn ≤': '在庫合計がこの数以下で残少通知 ≤',
   'Bạn chưa đăng nhập': 'ログインしていません',
@@ -1239,4 +1238,6 @@ export const ja: Record<string, string> = {
   'Không tạo được hoá đơn, vui lòng thử lại.': '請求書を作成できませんでした。もう一度お試しください。',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '印刷ダイアログを開けませんでした。請求書画像の保存をお試しください。',
   'Quản lý YoDẻo': 'YoDeo ストア管理',
+  'Hiện món đã ngừng bán ({count})': '販売終了商品を表示 ({count})',
+  'Ẩn món đã ngừng bán': '販売終了商品を非表示',
 }

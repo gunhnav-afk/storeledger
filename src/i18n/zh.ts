@@ -46,7 +46,6 @@ export const zh: Record<string, string> = {
   'Bán hàng và kho, không thấy giá vốn / lãi': '销售和库存，看不到成本 / 利润',
   'Bán hết nhanh nhất': '售罄最快',
   'Bán nhanh · Kho chuẩn · Lãi rõ ràng': '快速销售 · 精准库存 · 利润清晰',
-  'Bán set mix theo giá thoả thuận, không dùng giá tại quán. Nhập tổng số hũ từng loại của cả đơn bên dưới (ví dụ 10 set × 2 cacao = 20 cacao).': '按约定价格销售混合套装，不使用店内价格。请在下方输入整单每种商品的总数量（例如 10 套 × 2 可可 = 20 可可）。',
   'Báo cáo': '报表',
   'Báo sắp hết khi tổng tồn ≤': '总库存低于等于时提醒 ≤',
   'Bạn chưa đăng nhập': '您尚未登录',
@@ -1239,4 +1238,6 @@ export const zh: Record<string, string> = {
   'Không tạo được hoá đơn, vui lòng thử lại.': '无法生成账单，请重试。',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '无法打开打印窗口，请尝试下载账单图片。',
   'Quản lý YoDẻo': 'YoDeo 零售管理',
+  'Hiện món đã ngừng bán ({count})': '显示已停售商品 ({count})',
+  'Ẩn món đã ngừng bán': '隐藏已停售商品',
 }

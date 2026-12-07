@@ -33,9 +33,10 @@ function BestSellers({ storeId }: { storeId: string }) {
   const { batches } = batchStats(data.input, data.allocations, data.currentPrice, data.today)
   const rates = sellThrough(batches, data.today)
   const plannedTotal = Math.max(0, Math.floor(Number(planned) || 0))
+  const activeStocked = stocked.filter((p) => p.isActive !== false)
   const suggestion = demandStats(
     batches,
-    stocked.map((p) => p.id),
+    activeStocked.map((p) => p.id),
     data.today,
     basis,
     plannedTotal,
