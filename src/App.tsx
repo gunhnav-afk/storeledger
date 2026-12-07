@@ -2,12 +2,14 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
 import { RequireAdmin, RequireAuth } from './components/RequireAuth'
 import { ShopLoading } from './components/ShopLoading'
+import { YodeoLoading } from './components/YodeoLoading'
 import { StoreProvider } from './components/StoreProvider'
 import { TabsLayout, type Tab } from './components/TabsLayout'
 import { Suspense, lazy, type ReactNode } from 'react'
 import { useAuth } from './lib/auth'
 import { useStore } from './lib/store'
 import { isStorefrontHost } from './lib/storefront'
+import { isYodeoHost } from './lib/yodeoStorefront'
 import { usesDistribution, usesRevenueEntry } from './lib/storeFeatures'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -34,6 +36,8 @@ const StockPage = lazy(() => import('./pages/StockPage').then((m) => ({ default:
 const StorefrontPage = lazy(() => import('./pages/StorefrontPage').then((m) => ({ default: m.StorefrontPage })))
 const TransferPage = lazy(() => import('./pages/TransferPage').then((m) => ({ default: m.TransferPage })))
 const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })))
+const YodeoPage = lazy(() => import('./pages/YodeoPage').then((m) => ({ default: m.YodeoPage })))
+const YodeoAdminPage = lazy(() => import('./pages/YodeoAdminPage').then((m) => ({ default: m.YodeoAdminPage })))
 
 // Menu chia hai phần cho mọi quán: Nhập liệu = những gì người dùng tự nhập hoặc tải file lên;
 // Báo cáo = số liệu hệ thống tự tính từ dữ liệu đã nhập. Mỗi phần là một trang có hàng tab.
@@ -164,12 +168,28 @@ const onStorefrontHost =
   typeof window !== 'undefined' &&
   isStorefrontHost(window.location.hostname)
 
+// Nhận diện domain bán lẻ YoDẻo (ví dụ yodeo.vercel.app, yodeo.sg, yodeo.vn)
+const onYodeoHost =
+  typeof window !== 'undefined' &&
+  isYodeoHost(window.location.hostname)
+
 function App() {
+  if (onYodeoHost) {
+    return (
+      <Routes>
+        <Route path="/" element={<Suspense fallback={<YodeoLoading />}><YodeoPage /></Suspense>} />
+        <Route path="/yodeo" element={<Suspense fallback={<YodeoLoading />}><YodeoPage /></Suspense>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    )
+  }
+
   if (onStorefrontHost) {
     return (
       <Routes>
         <Route path="/" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
         <Route path="/hogi" element={<Suspense fallback={<ShopLoading />}><ShopPage code="hogi" /></Suspense>} />
+        <Route path="/yodeo" element={<Suspense fallback={<YodeoLoading />}><YodeoPage /></Suspense>} />
         <Route path="/shop/:code" element={<Suspense fallback={<ShopLoading />}><ShopPage /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -179,6 +199,8 @@ function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* Trang đặt hàng công khai bán lẻ YoDẻo: mở trực tiếp không cần đăng nhập */}
+      <Route path="/yodeo" element={<Suspense fallback={<YodeoLoading />}><YodeoPage /></Suspense>} />
       <Route element={<RequireAuth />}>
         {/* Xem trước trang khách trong iframe của Trang khách (chỉ admin đã đăng nhập, không mở công khai trên domain Sổ Xanh) */}
         <Route element={<RequireAdmin />}>
@@ -220,6 +242,7 @@ function App() {
           <Route path="guide" element={<GuidePage />} />
           <Route element={<RequireAdmin />}>
             <Route path="staff" element={<StaffPage />} />
+            <Route path="yodeo-admin" element={<YodeoAdminPage />} />
           </Route>
           {LEGACY_PATHS.map(([from, to]) => (
             <Route key={from} path={from} element={<Navigate to={to} replace />} />

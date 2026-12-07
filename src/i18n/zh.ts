@@ -1238,4 +1238,5 @@ export const zh: Record<string, string> = {
   'Tải mã QR': '下载二维码',
   'Không tạo được hoá đơn, vui lòng thử lại.': '无法生成账单，请重试。',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '无法打开打印窗口，请尝试下载账单图片。',
+  'Quản lý YoDẻo': 'YoDeo 零售管理',
 }

@@ -1238,4 +1238,5 @@ export const en: Record<string, string> = {
   'Tải mã QR': 'Download QR',
   'Không tạo được hoá đơn, vui lòng thử lại.': 'Could not generate invoice, please try again.',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': 'Could not open print dialog, please try downloading the invoice image.',
+  'Quản lý YoDẻo': 'YoDeo Retail Admin',
 }

@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "yodeo-storefront",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist-yodeo",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // 1. Tạo D1 database: npx wrangler d1 create yodeo-db
+  // 2. Dán database_id vào bên dưới rồi chạy: yarn cf:d1:remote
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yodeo-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+    }
+  ],
+  // 3. (Tuỳ chọn) Tạo R2 bucket lưu ảnh sản phẩm: npx wrangler r2 bucket create yodeo-media
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "yodeo-media"
+    }
+  ]
+}

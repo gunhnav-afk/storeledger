@@ -1238,4 +1238,5 @@ export const ja: Record<string, string> = {
   'Tải mã QR': 'QR を保存',
   'Không tạo được hoá đơn, vui lòng thử lại.': '請求書を作成できませんでした。もう一度お試しください。',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '印刷ダイアログを開けませんでした。請求書画像の保存をお試しください。',
+  'Quản lý YoDẻo': 'YoDeo ストア管理',
 }

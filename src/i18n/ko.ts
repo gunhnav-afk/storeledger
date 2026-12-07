@@ -1238,4 +1238,5 @@ export const ko: Record<string, string> = {
   'Tải mã QR': 'QR 저장',
   'Không tạo được hoá đơn, vui lòng thử lại.': '영수증을 생성하지 못했습니다. 다시 시도해 주세요.',
   'Không mở được hộp thoại in, vui lòng thử tải ảnh hoá đơn.': '인쇄 창을 열 수 없습니다. 영수증 이미지를 저장해 보세요.',
+  'Quản lý YoDẻo': 'YoDeo 스토어 관리',
 }

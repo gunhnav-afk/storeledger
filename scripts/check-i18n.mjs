@@ -9,7 +9,22 @@ const IGNORE = new Set(['Giá ban đầu', 'Tự vào quán khi nhập hàng', '
 const EXTRA = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'Email']
 
 // Trang bán hàng công khai: tiếng Việt cố định, không đi qua bộ dịch
-const SKIP_FILES = new Set(['ShopPage.tsx', 'ShopHeroGallery.tsx', 'ShopCartModal.tsx', 'storefront.ts', 'invoiceImage.ts'])
+const SKIP_FILES = new Set([
+  'ShopPage.tsx',
+  'ShopHeroGallery.tsx',
+  'ShopCartModal.tsx',
+  'storefront.ts',
+  'invoiceImage.ts',
+  'YodeoPage.tsx',
+  'YodeoCartModal.tsx',
+  'YodeoOrderLookupModal.tsx',
+  'YodeoLoading.tsx',
+  'YodeoAdminPage.tsx',
+  'yodeoStorefront.ts',
+  'yodeoInvoiceImage.ts',
+  'yodeoApi.ts',
+  'yodeo-edge-main.tsx',
+])
 const SKIP_DIRS = new Set(['i18n'])
 
 const files = []

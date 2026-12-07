@@ -1,0 +1,61 @@
+name: Deploy YoDeo to Cloudflare Workers (D1 + R2)
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'cloudflare/**'
+      - 'wrangler.jsonc'
+      - 'vite.yodeo.config.ts'
+      - 'yodeo-edge.html'
+      - 'src/yodeo-edge-main.tsx'
+      - 'src/pages/YodeoPage.tsx'
+      - 'src/pages/YodeoAdminPage.tsx'
+      - 'src/components/Yodeo*.tsx'
+      - 'src/lib/yodeo*.ts'
+      - 'src/styles/yodeo.css'
+      - 'src/types/yodeo.ts'
+      - 'public/shop/yodeo-logo.png'
+      - 'scripts/build-yodeo-cf.mjs'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Chỉ chạy deploy khi đã cấu hình CLOUDFLARE_API_TOKEN trong GitHub Secrets
+    if: ${{ vars.ENABLE_CLOUDFLARE_DEPLOY == 'true' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Verify tests and build YoDeo Edge bundle
+        run: |
+          yarn test src/lib/yodeoStorefront.test.ts cloudflare/worker.test.ts
+          yarn cf:build
+
+      - name: Inject D1 database ID if provided via Secrets
+        if: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID != '' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "wrangler.jsonc";
+            const s = fs.readFileSync(p, "utf8").replace("REPLACE_WITH_YOUR_D1_DATABASE_ID", process.env.D1_ID);
+            fs.writeFileSync(p, s);
+          '
+        env:
+          D1_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+
+      - name: Apply D1 schema and deploy Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          preCommands: |
+            npx wrangler d1 execute yodeo-db --remote --file=cloudflare/d1-schema.sql

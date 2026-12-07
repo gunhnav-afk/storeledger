@@ -9,7 +9,12 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "i18n:check": "node scripts/check-i18n.mjs"
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "cf:build": "node scripts/build-yodeo-cf.mjs",
+    "cf:d1:local": "npx wrangler d1 execute yodeo-db --local --file=cloudflare/d1-schema.sql",
+    "cf:d1:remote": "npx wrangler d1 execute yodeo-db --remote --file=cloudflare/d1-schema.sql",
+    "cf:dev": "npx wrangler dev",
+    "cf:deploy": "yarn cf:build && npx wrangler deploy"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",

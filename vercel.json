@@ -17,6 +17,16 @@
       "has": [
         {
           "type": "host",
+          "value": "(?<subdomain>.*)yodeo(?<domain>.*)"
+        }
+      ],
+      "destination": "/yodeo.html"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
           "value": "(?<subdomain>.*)hogi(?<domain>.*)"
         }
       ],
