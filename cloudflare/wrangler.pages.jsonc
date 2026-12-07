@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "yodeosg",
+  "compatibility_date": "2026-01-01",
+  "pages_build_output_dir": "../dist-yodeo",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "yodeo-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+    }
+  ]
+}
