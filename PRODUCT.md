@@ -9,12 +9,12 @@ web
 ## Users
 
 1. **Chủ quán & Quản trị viên (Admin)**:
-   - Điều hành các cửa hàng ẩm thực nhỏ / hộ kinh doanh (điển hình: **Hogi Food** — sữa chua hũ handmade, sữa chua Hy Lạp, bánh flan caramel; và **Bún đậu Em Thúy** — quán ăn truyền thống).
+   - Điều hành các cửa hàng ẩm thực nhỏ / hộ kinh doanh (điển hình: **Hogi Food** — sữa chua dẻo hũ handmade; và **Bún đậu Em Thúy** — quán ăn truyền thống).
    - Cần theo dõi nhập hàng, phân phối ra quầy, hàng huỷ, doanh thu đa kênh, chi phí, lợi nhuận thực tế theo từng lô nhập (FIFO), điểm hoà vốn và quản lý nhân sự.
 2. **Nhân viên bán hàng & vận hành (Staff)**:
    - Thao tác trực tiếp tại quầy hoặc kho trên điện thoại / máy tính bảng: ghi nhận đơn bán hàng ngày, nhập kho, chuyển hàng từ kho ra quầy, ghi nhận hàng huỷ và kiểm tra tồn kho hiện tại.
 3. **Khách đặt hàng trực tuyến (Khách văn phòng / công ty & khách lẻ)**:
-   - Truy cập trang đặt hàng công khai (`/hogi`, `/shop/<mã-quán>` hoặc tên miền riêng `hogifood.*`) để chọn món theo set 4/6 hũ (tự phối vị) hoặc mua lẻ (sữa chua Hy Lạp 110g/400g, nước whey 220ml), điền `domain` nội bộ và tầng giao hàng, quét mã QR thanh toán động và lưu hoá đơn ảnh.
+   - Truy cập trang đặt hàng công khai (`/hogi`, `/shop/<mã-quán>` hoặc tên miền riêng `hogifood.*`) để chọn món theo set 4/6 hũ (tự phối vị) hoặc mua lẻ các món bán `single`, điền `domain` nội bộ và tầng giao hàng, quét mã QR thanh toán động và lưu hoá đơn ảnh.
 
 ## Product Purpose
 
@@ -29,7 +29,7 @@ Khác với phần mềm POS đa năng cồng kềnh hoặc biểu mẫu đặt 
   - Mô hình bán theo món có kho & lô nhập (**Hogi Food**): quản lý tồn kho 2 tầng (Kho nhập ⇄ Quầy bán), tính giá vốn & lãi lỗ theo phương pháp **FIFO (nhập trước xuất trước)** và hạch toán hàng huỷ theo lô.
   - Mô hình nhập doanh thu & định lượng (**Bún đậu Em Thúy**): tổng hợp doanh thu theo ngày/kênh (tiền mặt, chuyển khoản, GrabFood, ShopeeFood, bán dầu đen), quản lý chi phí nguyên liệu và định lượng món.
 - **Cơ chế đặt hàng theo Set thông minh & Thanh toán nội bộ văn phòng**:
-  - Tự động tính giá ưu đãi cho set 4 hoặc set 6 hũ (set đồng vị vs set mix nhiều vị) tách biệt theo từng dòng sản phẩm (sữa chua vs bánh flan), kết hợp mượt mà với món bán lẻ trong cùng giỏ hàng.
+  - Tự động tính giá ưu đãi cho set 4 hoặc set 6 hũ (set đồng vị vs set mix nhiều vị) tách biệt theo từng dòng sản phẩm (mỗi category một dòng), kết hợp mượt mà với món bán lẻ trong cùng giỏ hàng.
   - Tự động chuẩn hoá nội dung chuyển khoản nội bộ (`<domain> - F<tầng>`), sinh mã **VietQR EMVCo chuẩn Napas** động tại trình duyệt và kết xuất hoá đơn ảnh PNG bằng HTML5 Canvas không cần máy chủ render.
 
 ## Operating Context
@@ -57,7 +57,7 @@ Khác với phần mềm POS đa năng cồng kềnh hoặc biểu mẫu đặt 
 - **Tài sản hình ảnh & thương hiệu (`public/shop/`)**:
   - Logo thương hiệu: `hogi-logo.svg`, `hogi-logo.png`.
   - Tranh minh hoạ banner: `hero.svg`.
-  - Bộ sưu tập SVG từng vị món ăn: `flavor-truyen-thong.svg`, `flavor-pho-mai.svg`, `flavor-nep-cam.svg`, `flavor-matcha.svg`, `flavor-ca-cao.svg`, `flavor-banh-flan.svg`, `flavor-hy-lap.svg` (110g), `flavor-hy-lap-400.svg` (400g), `flavor-whey.svg` (220ml).
+  - Bộ sưu tập SVG từng vị món ăn: `flavor-truyen-thong.svg`, `flavor-pho-mai.svg`, `flavor-nep-cam.svg`, `flavor-matcha.svg`.
 - **Nghiệp vụ & Kiểm thử thực tế**:
   - Hệ thống tính giá set, tạo mã QR EMVCo (`src/lib/emvQr.ts`), vẽ ảnh hoá đơn (`src/lib/invoiceImage.ts`), phân tích hàng huỷ và lịch tháng bán hàng đã được kiểm chứng bằng bộ unit test trong `src/lib/`.
 - **Giới hạn trung thực**: Không tự bịa đặt số liệu đánh giá khách hàng (testimonials), chứng nhận an toàn thực phẩm hay chương trình khuyến mãi khi chưa có dữ liệu cấu hình thực từ cửa hàng.

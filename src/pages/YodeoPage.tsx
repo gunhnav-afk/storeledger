@@ -15,7 +15,6 @@ import {
   cartTotal,
   changeMix,
   flavorNote,
-  flavorTitle,
   isSoldOut,
   lineTitle,
   menuImage,
@@ -191,7 +190,7 @@ export function YodeoPage() {
     for (const item of items) {
       const n = mix[item.id] ?? 0
       for (let i = 0; i < n; i += 1) {
-        names.push(flavorTitle(item.name))
+        names.push(item.name)
       }
     }
     return Array.from({ length: YODEO_SET_SIZE }, (_, idx) => names[idx] ?? null)
@@ -558,7 +557,7 @@ export function YodeoPage() {
 
                       <div className="yd-card-body">
                         <div className="yd-card-title">
-                          <h3>{flavorTitle(item.name)}</h3>
+                          <h3>{item.name}</h3>
                           {item.price !== null && (
                             <span className="yd-card-unit">
                               {vnd(item.price)}/{unitOf(item.name)}

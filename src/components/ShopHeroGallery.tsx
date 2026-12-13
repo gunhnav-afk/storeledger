@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const photos = [
   { src: 'truyenthong.jpg', name: 'Sữa chua truyền thống', pos: '50% 68%' },
-  { src: 'flan.jpeg', name: 'Bánh flan', pos: '50% 50%' },
+  { src: 'nepcam.jpg', name: 'Sữa chua nếp cẩm', pos: '50% 50%' },
   { src: 'matcha.jpg', name: 'Sữa chua matcha', pos: '50% 62%' },
   { src: 'phomai.jpg', name: 'Sữa chua phô mai', pos: '50% 35%' },
 ]

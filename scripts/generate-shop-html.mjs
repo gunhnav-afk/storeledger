@@ -28,11 +28,11 @@ const shopHtml = rawHtml
   )
   .replace(
     /<title>.*?<\/title>/,
-    '<title>Hogi Food – Đặt trước sữa chua &amp; bánh flan</title>',
+    '<title>Hogi Food – Đặt trước sữa chua dẻo</title>',
   )
   .replace(
     /<meta name="description" content=".*?" \/>/,
-    '<meta name="description" content="Thực đơn sữa chua hũ tự mix vị, sữa chua Hy Lạp, bánh flan &amp; nước whey. Đặt trước giao tận nơi." />',
+    '<meta name="description" content="Thực đơn sữa chua dẻo tự mix vị theo set 4 hoặc 6 hũ. Đặt trước giao tận nơi." />',
   )
   .replace(
     /<meta property="og:url" content=".*?" \/>/,
@@ -40,11 +40,11 @@ const shopHtml = rawHtml
   )
   .replace(
     /<meta property="og:title" content=".*?" \/>/,
-    '<meta property="og:title" content="Hogi Food – Đặt trước sữa chua &amp; bánh flan" />',
+    '<meta property="og:title" content="Hogi Food – Đặt trước sữa chua dẻo" />',
   )
   .replace(
     /<meta property="og:description" content=".*?" \/>/,
-    '<meta property="og:description" content="Thực đơn sữa chua hũ tự mix vị, sữa chua Hy Lạp, bánh flan &amp; nước whey. Đặt trước giao tận nơi." />',
+    '<meta property="og:description" content="Thực đơn sữa chua dẻo tự mix vị theo set 4 hoặc 6 hũ. Đặt trước giao tận nơi." />',
   )
   .replace(
     /<meta property="og:image" content=".*?" \/>/,
@@ -64,11 +64,11 @@ const shopHtml = rawHtml
   )
   .replace(
     /<meta name="twitter:title" content=".*?" \/>/,
-    '<meta name="twitter:title" content="Hogi Food – Đặt trước sữa chua &amp; bánh flan" />',
+    '<meta name="twitter:title" content="Hogi Food – Đặt trước sữa chua dẻo" />',
   )
   .replace(
     /<meta name="twitter:description" content=".*?" \/>/,
-    '<meta name="twitter:description" content="Thực đơn sữa chua hũ tự mix vị, sữa chua Hy Lạp, bánh flan &amp; nước whey. Đặt trước giao tận nơi." />',
+    '<meta name="twitter:description" content="Thực đơn sữa chua dẻo tự mix vị theo set 4 hoặc 6 hũ. Đặt trước giao tận nơi." />',
   )
   .replace(
     /<meta name="twitter:image" content=".*?" \/>/,
@@ -78,7 +78,7 @@ const shopHtml = rawHtml
 fs.writeFileSync(distShop, shopHtml, 'utf8')
 console.log('✓ Generated dist/shop.html')
 
-// 2. YoDẻo (trang bán lẻ sữa chua dẻo & bánh flan cho khách ngoài)
+// 2. YoDẻo (trang bán lẻ sữa chua dẻo cho khách ngoài)
 const yodeoHtml = rawHtml
   .replace(
     /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg" \/>/,

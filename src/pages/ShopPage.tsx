@@ -20,7 +20,6 @@ import {
   flavorColors,
   flavorEmoji,
   menuImage,
-  flavorTitle,
   getCachedMenu,
   setCachedMenu,
   isSingle,
@@ -134,7 +133,7 @@ function ShopMenu({ code }: { code: string }) {
   }, [load])
 
   useEffect(() => {
-    document.title = `${menu?.store.name ?? 'Hogi Food'} – Sữa chua dẻo & bánh flan`
+    document.title = `${menu?.store.name ?? 'Hogi Food'} – Sữa chua dẻo mix vị`
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     if (icon) {
       icon.type = 'image/png'
@@ -150,7 +149,7 @@ function ShopMenu({ code }: { code: string }) {
   const activeLine = lines.includes(line) ? line : defaultLine
   const lineItems = useMemo(() => (activeLine ? soldOutLast(items.filter((i) => lineOf(i) === activeLine)) : []), [items, activeLine])
   const isLineGom = useMemo(() => Boolean(store && isLineDisabled(activeLine, store)), [activeLine, store])
-  // Cả dòng món đang tạm hết (vd: hôm nay hết flan)
+  // Cả dòng món đang tạm hết
   const lineSoldOut = lineItems.length > 0 && lineItems.every(isSoldOut)
 
   // Dòng chỉ có một món bán theo set được điền theo cỡ đang chọn.
@@ -176,7 +175,7 @@ function ShopMenu({ code }: { code: string }) {
   const total = useMemo(() => cartTotal(cart), [cart])
   const count = useMemo(() => cartCount(cart), [cart])
   const summary = useMemo(() => cartSummary(cart), [cart])
-  // Dòng món bán lẻ (vd: sữa chua Hy Lạp): không chọn set, mỗi món thêm thẳng vào đơn
+  // Dòng món bán lẻ: không chọn set, mỗi món thêm thẳng vào đơn
   const singleLine = lineItems.length > 0 && lineItems.every(isSingle)
 
   if (loading && !menu) return <ShopLoading />
@@ -304,7 +303,7 @@ function ShopMenu({ code }: { code: string }) {
           <div className="shop-hero-copy">
             <h1>
               Sữa chua dẻo{' '}
-              <span>và bánh flan</span>
+              <span>mix vị tuỳ thích</span>
             </h1>
             <p>{store.tagline || 'Chọn set 4 hoặc 6 hũ rồi phối các vị bạn thích.'}</p>
             <div className="shop-hero-cta">
@@ -437,7 +436,7 @@ function ShopMenu({ code }: { code: string }) {
                       </div>
                       <div className="shop-body">
                         <div className="shop-title">
-                          <h3>{flavorTitle(item.name)}</h3>
+                          <h3>{item.name}</h3>
                           {note && <p className="shop-note">{note}</p>}
                         </div>
                         {(single || perJar) && item.price !== null && (
