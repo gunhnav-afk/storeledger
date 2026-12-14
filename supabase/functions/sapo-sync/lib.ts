@@ -2,6 +2,7 @@
 // Shared between the Supabase Edge Function (Deno) and Vitest / frontend components.
 
 export type SapoPayment = {
+  receipt_number?: string | null
   payment_method_name?: string | null
   payment_status?: string | null
   client_time?: number | null
@@ -9,6 +10,7 @@ export type SapoPayment = {
 }
 
 export type SapoOrder = {
+  server_id?: number | null
   name?: string | null
   status?: string | null
   financial_status?: string | null
@@ -117,7 +119,16 @@ const cleanNum = (v: unknown) => {
 
 // Chuyển một đơn hàng Sapo FnB sang dòng revenue_invoices (null nếu đơn chưa thanh toán / không hợp lệ).
 export function mapSapoOrderToInvoice(order: SapoOrder): SapoInvoiceRow | null {
-  const code = (order.name ?? '').trim().slice(0, 40)
+  const allPayments = Array.isArray(order.payments) ? order.payments : []
+  const okPayments = allPayments.filter((p) => p.payment_status === 'success')
+  const usedPayments = okPayments.length > 0 ? okPayments : allPayments
+
+  // File Excel "Doanh thu theo danh sách hóa đơn" của Sapo FnB xuất cột Mã hóa đơn = payments[].receipt_number (vd: 100002900).
+  // Dùng receipt_number trước để khớp tuyệt đối với dữ liệu đã nhập tay và tránh trùng order.name khác ngày;
+  // nếu đơn huỷ chưa có receipt_number thì fallback sang server_id (duy nhất) rồi mới tới name.
+  const receiptCode = usedPayments.map((p) => (p.receipt_number ?? '').trim()).find(Boolean) ?? ''
+  const serverCode = typeof order.server_id === 'number' && Number.isFinite(order.server_id) ? String(order.server_id) : ''
+  const code = (receiptCode || serverCode || (order.name ?? '').trim()).slice(0, 40)
   if (!code) return null
 
   const isCancelled =
@@ -139,9 +150,6 @@ export function mapSapoOrderToInvoice(order: SapoOrder): SapoInvoiceRow | null {
         ? 'Mang về'
         : 'Tại nhà hàng'
 
-  const allPayments = Array.isArray(order.payments) ? order.payments : []
-  const okPayments = allPayments.filter((p) => p.payment_status === 'success')
-  const usedPayments = okPayments.length > 0 ? okPayments : allPayments
   const methods = [...new Set(usedPayments.map((p) => (p.payment_method_name ?? '').trim()).filter(Boolean))]
   const paymentMethod = methods.length > 0 ? methods.join(', ') : null
 

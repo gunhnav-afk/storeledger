@@ -51,6 +51,7 @@ describe('sapo-sync date & JWT helpers', () => {
 
 describe('mapSapoOrderToInvoice', () => {
   const baseOrder = (over: Partial<SapoOrder> = {}): SapoOrder => ({
+    server_id: 326872173,
     name: 'T41373',
     status: 'completed',
     financial_status: 'paid',
@@ -65,15 +66,15 @@ describe('mapSapoOrderToInvoice', () => {
     total_item_price: 85000,
     total_discount: 0,
     total_price: 85000,
-    payments: [{ payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797241843 }],
+    payments: [{ receipt_number: '100002900', payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797241843 }],
     shipment: null,
     ...over,
   })
 
-  it('maps take_away at_store cash order to in_store', () => {
+  it('maps take_away at_store cash order to in_store using receipt_number as invoice_code', () => {
     const row = mapSapoOrderToInvoice(baseOrder())
     expect(row).toEqual({
-      invoice_code: 'T41373',
+      invoice_code: '100002900',
       status: 'Đã thanh toán',
       source: 'Mang về',
       payment_method: 'Tiền mặt',
@@ -95,10 +96,11 @@ describe('mapSapoOrderToInvoice', () => {
         order_type: 'shopeefood',
         total_item_price: 75000,
         total_price: 75000,
-        payments: [{ payment_method_name: 'ShopeeFood', payment_status: 'success', client_time: 1797178281 }],
+        payments: [{ receipt_number: '600002889', payment_method_name: 'ShopeeFood', payment_status: 'success', client_time: 1797178281 }],
         shipment: { shipping_method_type: 'shopeefood', shipping_method_name: 'ShopeeFood' },
       }),
     )
+    expect(row?.invoice_code).toBe('600002889')
     expect(row?.channel).toBe('shopeefood')
     expect(row?.source).toBe('ShopeeFood')
     expect(row?.payment_method).toBe('ShopeeFood')
@@ -111,25 +113,27 @@ describe('mapSapoOrderToInvoice', () => {
         dine_type: 'dine_in',
         order_type: 'qr_order',
         payments: [
-          { payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797181171 },
-          { payment_method_name: 'Chuyển khoản', payment_status: 'success', client_time: 1797181171 },
+          { receipt_number: '600002894', payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797181171 },
+          { receipt_number: '600002894', payment_method_name: 'Chuyển khoản', payment_status: 'success', client_time: 1797181171 },
         ],
       }),
     )
+    expect(row?.invoice_code).toBe('600002894')
     expect(row?.channel).toBe('in_store')
     expect(row?.source).toBe('QR Order')
     expect(row?.payment_method).toBe('Tiền mặt, Chuyển khoản')
   })
 
-  it('maps cancelled/deleted orders to Đã hủy and skips unpaid open orders', () => {
-    const cancelled = mapSapoOrderToInvoice(baseOrder({ name: 'E999', status: 'cancelled' }))
+  it('maps cancelled/deleted orders to Đã hủy (falling back to server_id if no receipt_number) and skips unpaid open orders', () => {
+    const cancelled = mapSapoOrderToInvoice(baseOrder({ server_id: 999111, name: 'E999', status: 'cancelled', payments: [] }))
+    expect(cancelled?.invoice_code).toBe('999111')
     expect(cancelled?.status).toBe('Đã hủy')
     expect(cancelled?.paid_time).toBeNull()
 
     const { invoices, skipped } = mapSapoOrdersToInvoices([
       baseOrder({ name: 'OPEN1', status: 'open', financial_status: 'unpaid' }),
-      baseOrder({ name: 'T41373' }),
-      baseOrder({ name: 'T41373', total_price: 90000 }),
+      baseOrder({ payments: [{ receipt_number: '100002900', payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797241843 }] }),
+      baseOrder({ payments: [{ receipt_number: '100002900', payment_method_name: 'Tiền mặt', payment_status: 'success', client_time: 1797241843 }], total_price: 90000 }),
     ])
     expect(skipped).toBe(1)
     expect(invoices).toHaveLength(1)
