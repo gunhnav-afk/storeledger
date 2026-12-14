@@ -22,7 +22,7 @@ export function StorefrontStock({ storeId, onChanged }: { storeId: string; onCha
       .from('products')
       .select('id, name, category, public_sold_out')
       .eq('store_id', storeId)
-      .eq('is_active', true)
+      .or('is_active.eq.true,public_only.eq.true')
       .order('category', { nullsFirst: false })
       .order('name')
       .then(({ data, error: e }) => {

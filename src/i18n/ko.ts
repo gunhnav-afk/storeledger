@@ -1289,4 +1289,6 @@ export const ko: Record<string, string> = {
   'Lần đồng bộ gần nhất bị lỗi': '최근 동기화에 실패했습니다',
   'Ẩn lịch sử': '기록 숨기기',
   'Lịch sử ({count})': '기록 ({count})',
+  'Vẫn giữ trên trang bán hàng công khai (ẩn khỏi Sổ Xanh)': '공개 판매 페이지에는 유지 (장부에서만 숨김)',
+  '· chỉ bán trên web': '· 웹 전용',
 }

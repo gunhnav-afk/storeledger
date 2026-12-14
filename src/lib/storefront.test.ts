@@ -74,11 +74,11 @@ describe('giá set', () => {
     expect(setPrice(6, { fmc: 3, fpm: 3 }, fullMenu, multiRules)).toBe(70000)
     expect(setPrice(4, { tt: 2, pm: 2 }, fullMenu, multiRules)).toBe(55000)
     expect(setPriceHints(4, flanItems, multiRules)).toEqual([
-      { label: 'Flan truyền thống', price: 40000 },
+      { label: 'Truyền thống', price: 40000 },
       { label: 'Mix vị', price: 50000 },
     ])
     expect(setPriceHints(6, flanItems, multiRules)).toEqual([
-      { label: 'Flan truyền thống', price: 60000 },
+      { label: 'Truyền thống', price: 60000 },
       { label: 'Mix vị', price: 70000 },
     ])
   })
@@ -139,18 +139,22 @@ describe('hình và mô tả theo vị', () => {
   it('nhận vị không phân biệt dấu và hoa thường', () => {
     expect(flavorImage('Nếp cẩm')).toBe('/shop/nepcam.jpg')
     expect(flavorImage('PHÔ MAI')).toBe('/shop/phomai.jpg')
-    expect(flavorImage('Hũ làm quen 110gr')).toBeNull()
-    expect(flavorImage('Hũ tri kỷ 400gr')).toBeNull()
-    expect(flavorImage('Nước whey 220ml')).toBeNull()
+    expect(flavorImage('Flan truyền thống')).toBe('/shop/flan.jpeg')
+    expect(flavorImage('Flan matcha')).toBe('/shop/flan-matcha-phomai.jpg')
+    expect(flavorImage('Flan phô mai')).toBe('/shop/flan-matcha-phomai.jpg')
+    expect(flavorImage('Hũ làm quen 110gr')).toBe('/shop/hilap.jpeg')
+    expect(flavorImage('Hũ tri kỷ 400gr')).toBe('/shop/hilaplon.jpeg')
+    expect(flavorImage('Nước whey 220ml')).toBe('/shop/hilaplon.jpeg')
     expect(flavorImage('Ca cao')).toBeNull()
     expect(flavorImage('Dâu tằm')).toBeNull()
     expect(flavorNote('Matcha')).toBe('Thơm dịu vị trà xanh')
-    expect(flavorNote('Hũ làm quen 110gr')).toBeNull()
-    expect(flavorNote('Nước whey 220ml')).toBeNull()
+    expect(flavorNote('Flan matcha')).toBe('Mềm mịn, thơm dịu vị trà xanh')
     expect(flavorNote('Ca cao')).toBeNull()
     expect(flavorNote('Dâu tằm')).toBeNull()
     expect(flavorColors('Matcha')[0]).toMatch(/^#/)
-    expect(flavorPosition('Hũ làm quen 110gr')).toBe('center 28%')
+    expect(flavorPosition('Hũ làm quen 110gr')).toBe('center 18%')
+    expect(flavorPosition('Flan matcha')).toBe('center 8%')
+    expect(flavorPosition('Flan phô mai')).toBe('center 95%')
     expect(flavorPosition('Truyền thống')).toBe('center 28%')
   })
 })

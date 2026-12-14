@@ -1,5 +1,5 @@
 // Trang bán hàng công khai (/hogi, /shop/<mã quán>): ĐẶT TRƯỚC theo set (4 hoặc 6 hũ, tự chọn vị) như kênh Công ty.
-// Không lấy tồn kho: ai đặt gì nhận đó. Giỏ hàng gồm dòng set và dòng món lẻ; nội dung đơn gửi qua Hangout (hoặc Zalo).
+// Không lấy tồn kho: ai đặt gì nhận đó. Giỏ hàng gồm dòng set và dòng món lẻ (vd: sữa chua Hy Lạp); nội dung đơn gửi qua Hangout (hoặc Zalo).
 import { frameFrom, type ImageFrame } from './productImage'
 
 export const SET_SIZES = [4, 6] as const
@@ -56,7 +56,7 @@ export const isSoldOut = (item: Pick<MenuItem, 'sold_out'> | undefined) => item?
 // Món còn hàng đứng trước, món hết hàng dồn xuống cuối (giữ nguyên thứ tự thực đơn trong từng nhóm)
 export const soldOutLast = <T extends Pick<MenuItem, 'sold_out'>>(list: T[]): T[] => [...list.filter((i) => !isSoldOut(i)), ...list.filter(isSoldOut)]
 // Đơn vị bán lẻ: chai (đồ uống theo ml) hoặc hũ
-export const unitOf = (name: string) => (/chai|\d\s*ml/i.test(name) ? 'chai' : 'hũ')
+export const unitOf = (name: string) => (/chai|\d\s*ml|whey/i.test(name) ? 'chai' : 'hũ')
 
 export const MAX_SETS = 99
 
@@ -64,7 +64,7 @@ export const mixCount = (mix: Mix) => Object.values(mix).reduce((s, n) => s + (n
 
 type Pricing = Pick<PublicStore, 'set_prices'>
 
-// Dòng món (nhóm) của một vị (theo category). Các dòng khác nhau không trộn chung một set
+// Dòng món (nhóm) của một vị: Sữa chua, Bánh flan... Các dòng khác nhau không trộn chung một set
 export const lineOf = (item: Pick<MenuItem, 'category'>) => item.category ?? 'Thực đơn'
 
 // Danh mục đang tạm tắt / chờ mở gom trên trang đặt trước
@@ -122,6 +122,9 @@ export const selectable = (item: MenuItem, size: SetSize, store: Pricing) => {
   )
 }
 
+// Tên ngắn hiện trên thẻ món và gợi ý cỡ set (vd: "Flan truyền thống" -> "Truyền thống")
+export const flavorTitle = (name: string) => (/^flan\s+truyền\s+thống$/i.test(name.trim()) ? 'Truyền thống' : name)
+
 // Giá hiện trên nút chọn cỡ set của một dòng món, ví dụ [{ label: 'Truyền thống', price: 50000 }, { label: 'Mix vị', price: 55000 }]
 export function setPriceHints(size: SetSize, lineItems: MenuItem[], store: Pricing): { label: string | null; price: number }[] {
   const out: { label: string | null; price: number }[] = []
@@ -129,7 +132,7 @@ export function setPriceHints(size: SetSize, lineItems: MenuItem[], store: Prici
     // Vị đang hết hàng thì không quảng cáo giá set riêng của vị đó
     if (isSoldOut(item)) continue
     const own = store.set_prices.find((r) => r.size === size && r.product_id === item.id)
-    if (own) out.push({ label: item.name, price: own.price })
+    if (own) out.push({ label: flavorTitle(item.name), price: own.price })
   }
   const cat = lineItems[0] ? lineOf(lineItems[0]) : null
   const mixed =
@@ -333,19 +336,28 @@ export function flavorColors(name: string): [string, string] {
   if (n.includes('nep cam')) return ['#e2c9e6', '#8a5a94']
   if (n.includes('pho mai')) return ['#fbe9a8', '#f0c04a']
   if (n.includes('truyen thong')) return ['#f6efd9', '#e3d2a2']
+  if (n.includes('flan')) return ['#fde7bf', '#d9954a']
+  if (n.includes('whey')) return ['#fbf6dc', '#e8d98a']
+  if (n.includes('lam quen') || n.includes('tri ky') || n.includes('hy lap')) return ['#e6f0fa', '#9fbfdc']
   return ['#d6ead9', '#7fb58a']
 }
 
 // Biểu tượng thay hình khi món chưa có hình minh hoạ
-export const flavorEmoji = (name: string) => (/chai|ml/i.test(norm(name)) ? '🥛' : '🥣')
+export const flavorEmoji = (name: string) => (/whey|chai|ml/i.test(norm(name)) ? '🥛' : '🥣')
 
 // Hình minh hoạ theo vị; vị lạ thì null và trang dùng màu nền thay thế
 export function flavorImage(name: string): string | null {
   const n = norm(name)
+  if (n.includes('flan')) {
+    if (n.includes('matcha') || n.includes('pho mai')) return '/shop/flan-matcha-phomai.jpg'
+    return '/shop/flan.jpeg'
+  }
   if (n.includes('matcha')) return '/shop/matcha.jpg'
   if (n.includes('nep cam')) return '/shop/nepcam.jpg'
   if (n.includes('pho mai')) return '/shop/phomai.jpg'
   if (n.includes('truyen thong') || n.includes('nguyen ban')) return '/shop/truyenthong.jpg'
+  if (n.includes('whey') || n.includes('tri ky') || n.includes('400')) return '/shop/hilaplon.jpeg'
+  if (n.includes('hy lap') || n.includes('lam quen')) return '/shop/hilap.jpeg'
   return null
 }
 
@@ -356,17 +368,33 @@ export function menuImage(item: Pick<MenuItem, 'name' | 'image_url' | 'image_x' 
 }
 
 // Điểm căn chỉnh ảnh để các món không bị sát nắp hoặc lệch trọng tâm
-export function flavorPosition(_name: string): string {
+export function flavorPosition(name: string): string {
+  const n = norm(name)
+  if (n.includes('flan')) {
+    if (n.includes('matcha')) return 'center 8%'
+    if (n.includes('pho mai')) return 'center 95%'
+    return 'center 35%'
+  }
+  if (n.includes('hy lap') || n.includes('lam quen')) return 'center 18%'
+  if (n.includes('tri ky') || n.includes('400') || n.includes('whey')) return 'center 35%'
   return 'center 28%'
 }
 
 // Mô tả ngắn từng vị hiện dưới tên món; vị lạ thì không có mô tả
 export function flavorNote(name: string): string | null {
   const n = norm(name)
+  if (n.includes('flan')) {
+    if (n.includes('matcha')) return 'Mềm mịn, thơm dịu vị trà xanh'
+    if (n.includes('pho mai')) return 'Béo mịn vị phô mai'
+    return 'Mềm mịn, caramel thơm'
+  }
   if (n.includes('matcha')) return 'Thơm dịu vị trà xanh'
   if (n.includes('nep cam')) return 'Dẻo thơm nếp cẩm'
   if (n.includes('pho mai')) return 'Béo mịn vị phô mai'
   if (n.includes('truyen thong') || n.includes('nguyen ban')) return 'Vị nguyên bản, béo dịu'
+  if (n.includes('whey')) return 'Nước whey từ sữa chua Hy Lạp'
+  if (n.includes('lam quen')) return 'Sữa chua Hy Lạp, hũ nhỏ dùng thử'
+  if (n.includes('tri ky')) return 'Sữa chua Hy Lạp, hũ lớn dùng cả tuần'
   return null
 }
 

@@ -65,6 +65,8 @@ export type Product = {
   image_zoom: number | null
   // Trang đặt trước: tạm hết hàng, vẫn hiện nhưng khách không chọn được (20261116090000_product_sold_out.sql)
   public_sold_out: boolean
+  // Trang đặt trước: vẫn bán trên trang khách công khai dù đã ẩn khỏi Sổ Xanh (is_active = false)
+  public_only: boolean
   created_at: string
 }
 
@@ -370,6 +372,7 @@ export type ProductInsert = {
   image_y?: number | null
   image_zoom?: number | null
   public_sold_out?: boolean
+  public_only?: boolean
   created_at?: string
 }
 export type ProductUpdate = Partial<ProductInsert>

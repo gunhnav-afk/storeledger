@@ -9,12 +9,12 @@ web
 ## Users
 
 1. **Chủ quán & Quản trị viên (Admin)**:
-   - Điều hành các cửa hàng ẩm thực nhỏ / hộ kinh doanh (điển hình: **Hogi Food** — sữa chua dẻo hũ handmade; và **Bún đậu Em Thúy** — quán ăn truyền thống).
+   - Điều hành các cửa hàng ẩm thực nhỏ / hộ kinh doanh (điển hình: **Hogi Food** — sữa chua dẻo hũ handmade; trên trang đặt trước giữ thêm sữa chua Hy Lạp, nước whey và bánh flan caramel; và **Bún đậu Em Thúy** — quán ăn truyền thống).
    - Cần theo dõi nhập hàng, phân phối ra quầy, hàng huỷ, doanh thu đa kênh, chi phí, lợi nhuận thực tế theo từng lô nhập (FIFO), điểm hoà vốn và quản lý nhân sự.
 2. **Nhân viên bán hàng & vận hành (Staff)**:
    - Thao tác trực tiếp tại quầy hoặc kho trên điện thoại / máy tính bảng: ghi nhận đơn bán hàng ngày, nhập kho, chuyển hàng từ kho ra quầy, ghi nhận hàng huỷ và kiểm tra tồn kho hiện tại.
 3. **Khách đặt hàng trực tuyến (Khách văn phòng / công ty & khách lẻ)**:
-   - Truy cập trang đặt hàng công khai (`/hogi`, `/shop/<mã-quán>` hoặc tên miền riêng `hogifood.*`) để chọn món theo set 4/6 hũ (tự phối vị) hoặc mua lẻ các món bán `single`, điền `domain` nội bộ và tầng giao hàng, quét mã QR thanh toán động và lưu hoá đơn ảnh.
+   - Truy cập trang đặt hàng công khai (`/hogi`, `/shop/<mã-quán>` hoặc tên miền riêng `hogifood.*`) để chọn món theo set 4/6 hũ (tự phối vị) hoặc mua lẻ (sữa chua Hy Lạp 110g/400g, nước whey 220ml), điền `domain` nội bộ và tầng giao hàng, quét mã QR thanh toán động và lưu hoá đơn ảnh.
 
 ## Product Purpose
 
@@ -57,7 +57,7 @@ Khác với phần mềm POS đa năng cồng kềnh hoặc biểu mẫu đặt 
 - **Tài sản hình ảnh & thương hiệu (`public/shop/`)**:
   - Logo thương hiệu: `hogi-logo.svg`, `hogi-logo.png`.
   - Tranh minh hoạ banner: `hero.svg`.
-  - Bộ sưu tập SVG từng vị món ăn: `flavor-truyen-thong.svg`, `flavor-pho-mai.svg`, `flavor-nep-cam.svg`, `flavor-matcha.svg`.
+  - Bộ sưu tập SVG từng vị món ăn: `flavor-truyen-thong.svg`, `flavor-pho-mai.svg`, `flavor-nep-cam.svg`, `flavor-matcha.svg`, `flavor-banh-flan.svg`, `flavor-hy-lap.svg` (110g), `flavor-hy-lap-400.svg` (400g), `flavor-whey.svg` (220ml).
 - **Nghiệp vụ & Kiểm thử thực tế**:
   - Hệ thống tính giá set, tạo mã QR EMVCo (`src/lib/emvQr.ts`), vẽ ảnh hoá đơn (`src/lib/invoiceImage.ts`), phân tích hàng huỷ và lịch tháng bán hàng đã được kiểm chứng bằng bộ unit test trong `src/lib/`.
 - **Giới hạn trung thực**: Không tự bịa đặt số liệu đánh giá khách hàng (testimonials), chứng nhận an toàn thực phẩm hay chương trình khuyến mãi khi chưa có dữ liệu cấu hình thực từ cửa hàng.

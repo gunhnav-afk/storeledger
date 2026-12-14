@@ -1289,4 +1289,6 @@ export const en: Record<string, string> = {
   'Lần đồng bộ gần nhất bị lỗi': 'Last sync failed',
   'Ẩn lịch sử': 'Hide history',
   'Lịch sử ({count})': 'History ({count})',
+  'Vẫn giữ trên trang bán hàng công khai (ẩn khỏi Sổ Xanh)': 'Keep on public storefront (hidden from ledger)',
+  '· chỉ bán trên web': '· web only',
 }

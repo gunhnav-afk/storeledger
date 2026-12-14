@@ -1289,4 +1289,6 @@ export const ja: Record<string, string> = {
   'Lần đồng bộ gần nhất bị lỗi': '直近の同期に失敗しました',
   'Ẩn lịch sử': '履歴を隠す',
   'Lịch sử ({count})': '履歴 ({count})',
+  'Vẫn giữ trên trang bán hàng công khai (ẩn khỏi Sổ Xanh)': '公開販売ページには残す（帳簿からは非表示）',
+  '· chỉ bán trên web': '· Web限定',
 }

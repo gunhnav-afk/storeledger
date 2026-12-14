@@ -19,6 +19,7 @@ type FormValues = {
   tracks_stock: boolean
   low_stock_threshold: number
   is_active: boolean
+  public_only: boolean
   // Chỉ dùng khi thêm mới: tạo dòng giá ban đầu với ngày áp dụng hôm nay
   sale_price: number
   app_price: number | null
@@ -50,6 +51,7 @@ const EMPTY: FormValues = {
   tracks_stock: true,
   low_stock_threshold: 3,
   is_active: true,
+  public_only: false,
   sale_price: Number.NaN,
   app_price: null,
   unit_cost: Number.NaN,
@@ -123,6 +125,7 @@ function ProductsManager({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ defaultValues: EMPTY })
   const tracksStock = useWatch({ control, name: 'tracks_stock' })
+  const isActive = useWatch({ control, name: 'is_active' })
   const today = todayVN()
 
   useEffect(() => {
@@ -216,6 +219,7 @@ function ProductsManager({
       tracks_stock: row.tracks_stock,
       low_stock_threshold: row.low_stock_threshold,
       is_active: row.is_active,
+      public_only: row.public_only,
     })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -241,6 +245,7 @@ function ProductsManager({
       category: values.category.trim() || null,
       low_stock_threshold: values.low_stock_threshold,
       is_active: values.is_active,
+      public_only: values.is_active ? false : values.public_only,
     }
 
     if (editing) {
@@ -406,6 +411,12 @@ function ProductsManager({
               <input type="checkbox" {...register('is_active')} />
               {t('Đang bán (bỏ chọn để ẩn khỏi các form nhập liệu)')}
             </label>
+            {!isActive && (
+              <label className="check">
+                <input type="checkbox" {...register('public_only')} />
+                {t('Vẫn giữ trên trang bán hàng công khai (ẩn khỏi Sổ Xanh)')}
+              </label>
+            )}
 
             <div className="row">
               <button type="submit" className="primary" disabled={isSubmitting}>
@@ -442,8 +453,8 @@ function ProductsManager({
                 </tr>
               </thead>
               <tbody>
-                {[...new Set(catalog.products.filter((p) => p.is_active).map((p) => p.category ?? ''))].map((cat) => {
-                  const count = catalog.products.filter((p) => p.is_active && (p.category ?? '') === cat).length
+                {[...new Set(catalog.products.filter((p) => p.is_active || p.public_only).map((p) => p.category ?? ''))].map((cat) => {
+                  const count = catalog.products.filter((p) => (p.is_active || p.public_only) && (p.category ?? '') === cat).length
                   const isHidden = catalog.hiddenCategories.includes(cat)
                   return (
                     <tr key={cat || '__uncat'} className={isHidden ? 'inactive' : undefined}>
@@ -531,7 +542,9 @@ function ProductsManager({
                         <span>
                           {row.name}
                           {row.category && <small className="muted"> · {row.category}</small>}
-                          {!row.is_active && <small className="muted"> {t('· ngừng bán')}</small>}
+                          {!row.is_active && (
+                            <small className="muted"> {row.public_only ? t('· chỉ bán trên web') : t('· ngừng bán')}</small>
+                          )}
                         </span>
                       </div>
                     </td>

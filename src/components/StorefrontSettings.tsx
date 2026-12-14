@@ -50,7 +50,7 @@ export function StorefrontSettings({ storeId, code, onSaved }: { storeId: string
     Promise.all([
       supabase.from('stores').select('is_public, public_phone, public_tagline, public_bank_code, public_bank_account, public_bank_holder, public_qr_payload, public_qr_label, public_hidden_categories').eq('id', storeId).single(),
       supabase.from('storefront_set_prices').select('*').eq('store_id', storeId).order('set_size').order('created_at'),
-      supabase.from('products').select('id, name, category, public_sale_mode').eq('store_id', storeId).eq('is_active', true).order('name'),
+      supabase.from('products').select('id, name, category, public_sale_mode').eq('store_id', storeId).or('is_active.eq.true,public_only.eq.true').order('name'),
     ]).then(([store, prices, prods]) => {
       if (cancelled) return
       const e = store.error ?? prices.error ?? prods.error

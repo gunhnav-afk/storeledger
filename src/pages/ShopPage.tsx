@@ -20,6 +20,7 @@ import {
   flavorColors,
   flavorEmoji,
   menuImage,
+  flavorTitle,
   getCachedMenu,
   setCachedMenu,
   isSingle,
@@ -133,7 +134,7 @@ function ShopMenu({ code }: { code: string }) {
   }, [load])
 
   useEffect(() => {
-    document.title = `${menu?.store.name ?? 'Hogi Food'} – Sữa chua dẻo mix vị`
+    document.title = `${menu?.store.name ?? 'Hogi Food'} – Sữa chua dẻo & bánh flan`
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
     if (icon) {
       icon.type = 'image/png'
@@ -303,7 +304,7 @@ function ShopMenu({ code }: { code: string }) {
           <div className="shop-hero-copy">
             <h1>
               Sữa chua dẻo{' '}
-              <span>mix vị tuỳ thích</span>
+              <span>và bánh flan</span>
             </h1>
             <p>{store.tagline || 'Chọn set 4 hoặc 6 hũ rồi phối các vị bạn thích.'}</p>
             <div className="shop-hero-cta">
@@ -436,7 +437,7 @@ function ShopMenu({ code }: { code: string }) {
                       </div>
                       <div className="shop-body">
                         <div className="shop-title">
-                          <h3>{item.name}</h3>
+                          <h3>{flavorTitle(item.name)}</h3>
                           {note && <p className="shop-note">{note}</p>}
                         </div>
                         {(single || perJar) && item.price !== null && (

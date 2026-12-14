@@ -1289,4 +1289,6 @@ export const zh: Record<string, string> = {
   'Lần đồng bộ gần nhất bị lỗi': '上次同步失败',
   'Ẩn lịch sử': '隐藏历史',
   'Lịch sử ({count})': '历史记录 ({count})',
+  'Vẫn giữ trên trang bán hàng công khai (ẩn khỏi Sổ Xanh)': '保留在公开销售页面（仅从账本隐藏）',
+  '· chỉ bán trên web': '· 仅网页销售',
 }
