@@ -68,7 +68,9 @@ export function SapoSyncPanel({ storeId, onDone }: { storeId: string; onDone: ()
   const [toDate, setToDate] = useState(() => yesterdayVN())
   const [checkRows, setCheckRows] = useState<DailyCheckRow[] | null>(null)
 
+  const [showMore, setShowMore] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
+  const [showLogs, setShowLogs] = useState(false)
   const [merchantId, setMerchantId] = useState('')
   const [sapoStoreId, setSapoStoreId] = useState('')
   const [manualToken, setManualToken] = useState('')
@@ -104,6 +106,7 @@ export function SapoSyncPanel({ storeId, onDone }: { storeId: string; onDone: ()
 
   const loading = status === null && error === null
   const tokenExpired = status?.token_exp ? status.token_exp * 1000 <= nowMs : false
+  const lastLog = logs[0] ?? null
   const reload = () => setVersion((v) => v + 1)
 
   const saveConfig = async () => {
@@ -283,137 +286,157 @@ export function SapoSyncPanel({ storeId, onDone }: { storeId: string; onDone: ()
           <button type="button" className="primary" disabled={busy || !status?.has_token || tokenExpired} onClick={() => runRange(yesterdayVN(), yesterdayVN(), false)}>
             {t('Đồng bộ hôm qua ngay')}
           </button>
-          <button type="button" disabled={busy} onClick={() => setShowConfig((v) => !v)}>
-            {showConfig ? t('Ẩn cấu hình') : t('Cấu hình & Extension')}
+          <button type="button" disabled={busy} onClick={() => setShowMore((v) => !v)}>
+            {showMore ? t('Thu gọn') : t('Tuỳ chọn khác')}
           </button>
         </div>
       </div>
 
+      {lastLog && lastLog.status !== 'success' && (
+        <p className="error" style={{ marginTop: 6 }}>
+          {lastLog.message ?? t('Lần đồng bộ gần nhất bị lỗi')}
+        </p>
+      )}
       {progress && <p className="muted">{progress}</p>}
       {error && <p className="error">{t(error)}</p>}
 
-      {showConfig && (
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border, #e5e7eb)' }}>
-          <div className="row">
-            <label>
-              {t('Merchant ID (x-merchant-id)')}
-              <input value={merchantId} onChange={(e) => setMerchantId(e.target.value)} disabled={busy} placeholder="102988" />
-            </label>
-            <label>
-              {t('Store ID Sapo (x-store-id)')}
-              <input value={sapoStoreId} onChange={(e) => setSapoStoreId(e.target.value)} disabled={busy} placeholder="109245" />
-            </label>
-            <label style={{ flex: 2 }}>
-              {t('Token Sapo mới (tuỳ chọn, nếu dán tay)')}
-              <input
-                type="password"
-                value={manualToken}
-                onChange={(e) => setManualToken(e.target.value)}
-                disabled={busy}
-                placeholder={status?.token_tail ? `...${status.token_tail}` : 'eyJ...'}
-              />
-            </label>
-            <button type="button" disabled={busy} onClick={saveConfig}>
-              {t('Lưu cấu hình')}
+      {showMore && (
+        <>
+          <div className="row" style={{ marginTop: 10, alignItems: 'flex-end' }}>
+            <div className="field">
+              {t('Từ ngày')}
+              <DatePicker value={fromDate} onChange={setFromDate} max={todayVN()} label={t('Từ ngày')} />
+            </div>
+            <div className="field">
+              {t('Đến ngày')}
+              <DatePicker value={toDate} onChange={setToDate} max={todayVN()} label={t('Đến ngày')} />
+            </div>
+            <button type="button" disabled={busy || !status?.has_token || tokenExpired} onClick={() => runRange(fromDate, toDate, true)}>
+              {t('Kiểm tra thiếu (chưa ghi)')}
+            </button>
+            <button type="button" className="primary" disabled={busy || !status?.has_token || tokenExpired} onClick={() => runRange(fromDate, toDate, false)}>
+              {t('Đồng bộ theo Sapo')}
             </button>
           </div>
 
-          <div className="row" style={{ marginTop: 8, alignItems: 'center' }}>
-            <button type="button" disabled={busy} onClick={() => revealExtensionBundle(false)}>
-              {t('Lấy mã kết nối Extension (dùng cho máy khác)')}
+          <div className="row" style={{ marginTop: 8 }}>
+            <button type="button" disabled={busy} onClick={() => setShowConfig((v) => !v)}>
+              {showConfig ? t('Ẩn cấu hình') : t('Cấu hình & Extension')}
             </button>
-            <button type="button" disabled={busy} onClick={() => revealExtensionBundle(true)}>
-              {t('Đổi mã Extension mới')}
-            </button>
-            {extBundle && (
-              <button type="button" className="primary" onClick={copyBundle}>
-                {t('Sao chép mã Extension')}
+            {logs.length > 0 && (
+              <button type="button" disabled={busy} onClick={() => setShowLogs((v) => !v)}>
+                {showLogs ? t('Ẩn lịch sử') : t('Lịch sử ({count})', { count: logs.length })}
               </button>
             )}
           </div>
-          {extBundle && (
-            <p className="muted" style={{ wordBreak: 'break-all', fontSize: '0.82em', marginTop: 6 }}>
-              <code>{extBundle}</code>
-            </p>
+
+          {showConfig && (
+            <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border, #e5e7eb)' }}>
+              <div className="row">
+                <label>
+                  {t('Merchant ID (x-merchant-id)')}
+                  <input value={merchantId} onChange={(e) => setMerchantId(e.target.value)} disabled={busy} placeholder="102988" />
+                </label>
+                <label>
+                  {t('Store ID Sapo (x-store-id)')}
+                  <input value={sapoStoreId} onChange={(e) => setSapoStoreId(e.target.value)} disabled={busy} placeholder="109245" />
+                </label>
+                <label style={{ flex: 2 }}>
+                  {t('Token Sapo mới (tuỳ chọn, nếu dán tay)')}
+                  <input
+                    type="password"
+                    value={manualToken}
+                    onChange={(e) => setManualToken(e.target.value)}
+                    disabled={busy}
+                    placeholder={status?.token_tail ? `...${status.token_tail}` : 'eyJ...'}
+                  />
+                </label>
+                <button type="button" disabled={busy} onClick={saveConfig}>
+                  {t('Lưu cấu hình')}
+                </button>
+              </div>
+
+              <div className="row" style={{ marginTop: 8, alignItems: 'center' }}>
+                <button type="button" disabled={busy} onClick={() => revealExtensionBundle(false)}>
+                  {t('Lấy mã kết nối Extension (dùng cho máy khác)')}
+                </button>
+                <button type="button" disabled={busy} onClick={() => revealExtensionBundle(true)}>
+                  {t('Đổi mã Extension mới')}
+                </button>
+                {extBundle && (
+                  <button type="button" className="primary" onClick={copyBundle}>
+                    {t('Sao chép mã Extension')}
+                  </button>
+                )}
+              </div>
+              {extBundle && (
+                <p className="muted" style={{ wordBreak: 'break-all', fontSize: '0.82em', marginTop: 6 }}>
+                  <code>{extBundle}</code>
+                </p>
+              )}
+            </div>
           )}
-        </div>
-      )}
 
-      <div className="row" style={{ marginTop: 10, alignItems: 'flex-end' }}>
-        <div className="field">
-          {t('Từ ngày')}
-          <DatePicker value={fromDate} onChange={setFromDate} max={todayVN()} label={t('Từ ngày')} />
-        </div>
-        <div className="field">
-          {t('Đến ngày')}
-          <DatePicker value={toDate} onChange={setToDate} max={todayVN()} label={t('Đến ngày')} />
-        </div>
-        <button type="button" disabled={busy || !status?.has_token || tokenExpired} onClick={() => runRange(fromDate, toDate, true)}>
-          {t('Kiểm tra thiếu (chưa ghi)')}
-        </button>
-        <button type="button" className="primary" disabled={busy || !status?.has_token || tokenExpired} onClick={() => runRange(fromDate, toDate, false)}>
-          {t('Đồng bộ theo Sapo')}
-        </button>
-      </div>
+          {checkRows && (
+            <div className="table-wrap" style={{ marginTop: 10 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('Ngày')}</th>
+                    <th className="num">{t('Sapo (đơn / tiền)')}</th>
+                    <th className="num">{t('Sổ Xanh (đơn / tiền)')}</th>
+                    <th className="num">{t('Thiếu / Khác')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkRows.map((r) => (
+                    <tr key={r.date}>
+                      <td>{formatDate(r.date)}</td>
+                      <td className="num">
+                        {r.sapoPaidCount} · {formatVND(r.sapoTotal)}
+                      </td>
+                      <td className="num">
+                        {r.soxanhPaidCount} · {formatVND(r.soxanhTotal)}
+                      </td>
+                      <td className="num">
+                        {r.missingCodes.length === 0 && r.changedCodes.length === 0
+                          ? t('Đủ')
+                          : `${r.missingCodes.length} ${t('thiếu')} / ${r.changedCodes.length} ${t('khác')}`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
-      {checkRows && (
-        <div className="table-wrap" style={{ marginTop: 10 }}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Ngày')}</th>
-                <th className="num">{t('Sapo (đơn / tiền)')}</th>
-                <th className="num">{t('Sổ Xanh (đơn / tiền)')}</th>
-                <th className="num">{t('Thiếu / Khác')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {checkRows.map((r) => (
-                <tr key={r.date}>
-                  <td>{formatDate(r.date)}</td>
-                  <td className="num">
-                    {r.sapoPaidCount} · {formatVND(r.sapoTotal)}
-                  </td>
-                  <td className="num">
-                    {r.soxanhPaidCount} · {formatVND(r.soxanhTotal)}
-                  </td>
-                  <td className="num">
-                    {r.missingCodes.length === 0 && r.changedCodes.length === 0
-                      ? t('Đủ')
-                      : `${r.missingCodes.length} ${t('thiếu')} / ${r.changedCodes.length} ${t('khác')}`}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {logs.length > 0 && (
-        <div className="table-wrap" style={{ marginTop: 10 }}>
-          <table>
-            <thead>
-              <tr>
-                <th>{t('Thời gian chạy')}</th>
-                <th>{t('Khoảng ngày')}</th>
-                <th>{t('Nguồn')}</th>
-                <th>{t('Trạng thái')}</th>
-                <th>{t('Chi tiết')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td>{new Date(l.created_at).toLocaleString('vi-VN')}</td>
-                  <td>{l.from_date === l.to_date ? formatDate(l.from_date) : `${formatDate(l.from_date)} – ${formatDate(l.to_date)}`}</td>
-                  <td>{l.trigger_source}</td>
-                  <td>{l.status === 'success' ? t('Thành công') : l.status === 'token_expired' ? t('Hết hạn token') : t('Lỗi')}</td>
-                  <td>{l.message ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          {showLogs && logs.length > 0 && (
+            <div className="table-wrap" style={{ marginTop: 10 }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('Thời gian chạy')}</th>
+                    <th>{t('Khoảng ngày')}</th>
+                    <th>{t('Nguồn')}</th>
+                    <th>{t('Trạng thái')}</th>
+                    <th>{t('Chi tiết')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {logs.map((l) => (
+                    <tr key={l.id}>
+                      <td>{new Date(l.created_at).toLocaleString('vi-VN')}</td>
+                      <td>{l.from_date === l.to_date ? formatDate(l.from_date) : `${formatDate(l.from_date)} – ${formatDate(l.to_date)}`}</td>
+                      <td>{l.trigger_source}</td>
+                      <td>{l.status === 'success' ? t('Thành công') : l.status === 'token_expired' ? t('Hết hạn token') : t('Lỗi')}</td>
+                      <td>{l.message ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

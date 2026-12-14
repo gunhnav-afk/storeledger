@@ -1284,4 +1284,9 @@ export const zh: Record<string, string> = {
   'Thành công': '成功',
   'Hết hạn token': '令牌过期',
   'Lỗi': '错误',
+  'Thu gọn': '收起',
+  'Tuỳ chọn khác': '更多选项',
+  'Lần đồng bộ gần nhất bị lỗi': '上次同步失败',
+  'Ẩn lịch sử': '隐藏历史',
+  'Lịch sử ({count})': '历史记录 ({count})',
 }

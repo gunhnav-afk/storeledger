@@ -1284,4 +1284,9 @@ export const ja: Record<string, string> = {
   'Thành công': '成功',
   'Hết hạn token': 'トークン期限切れ',
   'Lỗi': 'エラー',
+  'Thu gọn': '折りたたむ',
+  'Tuỳ chọn khác': 'その他の操作',
+  'Lần đồng bộ gần nhất bị lỗi': '直近の同期に失敗しました',
+  'Ẩn lịch sử': '履歴を隠す',
+  'Lịch sử ({count})': '履歴 ({count})',
 }

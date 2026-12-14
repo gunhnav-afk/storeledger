@@ -1284,4 +1284,9 @@ export const ko: Record<string, string> = {
   'Thành công': '성공',
   'Hết hạn token': '토큰 만료',
   'Lỗi': '오류',
+  'Thu gọn': '접기',
+  'Tuỳ chọn khác': '추가 옵션',
+  'Lần đồng bộ gần nhất bị lỗi': '최근 동기화에 실패했습니다',
+  'Ẩn lịch sử': '기록 숨기기',
+  'Lịch sử ({count})': '기록 ({count})',
 }

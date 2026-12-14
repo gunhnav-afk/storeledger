@@ -1284,4 +1284,9 @@ export const en: Record<string, string> = {
   'Thành công': 'Success',
   'Hết hạn token': 'Token expired',
   'Lỗi': 'Error',
+  'Thu gọn': 'Collapse',
+  'Tuỳ chọn khác': 'More options',
+  'Lần đồng bộ gần nhất bị lỗi': 'Last sync failed',
+  'Ẩn lịch sử': 'Hide history',
+  'Lịch sử ({count})': 'History ({count})',
 }
