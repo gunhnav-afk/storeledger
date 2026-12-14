@@ -248,16 +248,10 @@ function UserMenu({
             <LanguageSelect variant="pills" />
           </div>
           {isAdmin && (
-            <>
-              <NavLink to="/yodeo-admin" role="menuitem" className="user-dropdown-item">
-                <Icon name="store" />
-                {t('Quản lý YoDẻo')}
-              </NavLink>
-              <NavLink to="/staff" role="menuitem" className="user-dropdown-item">
-                <Icon name="staff" />
-                {t('Nhân viên')}
-              </NavLink>
-            </>
+            <NavLink to="/staff" role="menuitem" className="user-dropdown-item">
+              <Icon name="staff" />
+              {t('Nhân viên')}
+            </NavLink>
           )}
           <button type="button" role="menuitem" className="user-dropdown-item danger" onClick={onSignOut}>
             <Icon name="logout" />
