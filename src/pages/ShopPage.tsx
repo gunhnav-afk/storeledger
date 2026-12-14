@@ -336,38 +336,40 @@ function ShopMenu({ code }: { code: string }) {
 
       <main id="chon-set" className="shop-menu">
         <div className="shop-menu-head">
-          <h2>Thực đơn</h2>
-          <p className="shop-sub">Chọn cỡ set, rồi chọn số hũ cho từng vị đến khi đủ.</p>
+          <div>
+            <h2>Thực đơn</h2>
+            <p className="shop-sub">Chọn cỡ set, rồi chọn số hũ cho từng vị đến khi đủ.</p>
+          </div>
+          {items.length > 0 && lines.length > 1 && (
+            <div className="shop-tabs" role="tablist" aria-label="Loại món">
+              {lines.map((l) => {
+                const disabled = isLineDisabled(l, store)
+                const out = items.every((i) => lineOf(i) !== l || isSoldOut(i))
+                const selected = activeLine === l
+                return (
+                  <m.button
+                    key={l}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    className={`${selected ? 'active' : ''}${disabled ? ' is-disabled' : ''}`.trim() || undefined}
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING}
+                    onClick={() => chooseLine(l)}
+                  >
+                    <span>{l}</span>
+                    {disabled ? <span className="shop-tab-tag">Chờ mở gom</span> : out && <span className="shop-tab-tag is-soldout">Hết hàng</span>}
+                  </m.button>
+                )
+              })}
+            </div>
+          )}
         </div>
 
         {items.length === 0 ? (
           <p className="shop-state">Thực đơn đang được cập nhật.</p>
         ) : (
           <>
-            {lines.length > 1 && (
-              <div className="shop-tabs" role="tablist" aria-label="Loại món">
-                {lines.map((l) => {
-                  const disabled = isLineDisabled(l, store)
-                  const out = items.every((i) => lineOf(i) !== l || isSoldOut(i))
-                  const selected = activeLine === l
-                  return (
-                    <m.button
-                      key={l}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      className={`${selected ? 'active' : ''}${disabled ? ' is-disabled' : ''}`.trim() || undefined}
-                      whileTap={{ scale: 0.96 }}
-                      transition={SPRING}
-                      onClick={() => chooseLine(l)}
-                    >
-                      <span>{l}</span>
-                      {disabled ? <span className="shop-tab-tag">Chờ mở gom</span> : out && <span className="shop-tab-tag is-soldout">Hết hàng</span>}
-                    </m.button>
-                  )
-                })}
-              </div>
-            )}
 
             {isLineGom && (
               <div className="shop-disabled-banner" role="status">
@@ -411,7 +413,7 @@ function ShopMenu({ code }: { code: string }) {
             )}
 
             <div className="shop-menu-items">
-              <div className="shop-grid">
+              <div className={`shop-grid${lineItems.length <= 2 ? ' is-compact' : ''}`}>
                 {lineItems.map((item) => {
                   const [c1, c2] = flavorColors(item.name)
                   const image = menuImage(item)
