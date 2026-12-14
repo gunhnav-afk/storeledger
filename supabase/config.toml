@@ -430,3 +430,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/chat-assistant/deno.json"
 entrypoint = "./functions/chat-assistant/index.ts"
+
+[functions.sapo-sync]
+enabled = true
+verify_jwt = false
+import_map = "./functions/sapo-sync/deno.json"
+entrypoint = "./functions/sapo-sync/index.ts"

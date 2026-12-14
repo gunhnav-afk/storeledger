@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { DatePicker } from '../components/DatePicker'
 import { ImportInvoices } from '../components/ImportInvoices'
+import { SapoSyncPanel } from '../components/SapoSyncPanel'
 import { supabase } from '../lib/supabase'
 import { useI18n } from '../lib/i18n'
 import { useToast } from '../lib/toast'
@@ -23,10 +24,10 @@ export function RevenuePage() {
   const { t } = useI18n()
   if (!current) return null
   if (!isAdmin) return <p className="muted">{t('Chỉ quản trị viên nhập được doanh thu.')}</p>
-  return <RevenueForm key={current.id} storeId={current.id} rate={current.default_commission_rate} />
+  return <RevenueForm key={current.id} storeId={current.id} storeCode={current.code} rate={current.default_commission_rate} />
 }
 
-function RevenueForm({ storeId, rate }: { storeId: string; rate: number }) {
+function RevenueForm({ storeId, storeCode, rate }: { storeId: string; storeCode: string; rate: number }) {
   const { t } = useI18n()
   const toast = useToast()
   const confirm = useConfirm()
@@ -109,6 +110,7 @@ function RevenueForm({ storeId, rate }: { storeId: string; rate: number }) {
 
   return (
     <section>
+      {storeCode === 'bundau' && <SapoSyncPanel storeId={storeId} onDone={() => setVersion((v) => v + 1)} />}
       <ImportInvoices storeId={storeId} onDone={() => setVersion((v) => v + 1)} />
       <h2>{t('Nhập doanh thu')}</h2>
       <div className="card form">

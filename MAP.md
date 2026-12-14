@@ -95,10 +95,11 @@ web-nhap-lieu/
 │   │   ├── analytics/disposals.test.ts # Test hàng huỷ (trừ tồn theo nơi để, giá trị huỷ theo lô) và ngày thanh toán đợt nhập
 │   │   ├── hostScope.ts        # Nhận diện domain (Sổ Xanh vs Hogi vs thienbaoclothes.vercel.app) & giữ URL quét QR qua đăng nhập (test: hostScope.test.ts)
 │   │   ├── garmentGps.ts       # Đọc link/toạ độ Google Maps, tính khoảng cách Haversine (m) & quy đổi giờ công (test: garmentGps.test.ts)
+│   │   ├── sapoSync.test.ts    # Unit test cho bộ map Sapo FnB orders.json -> revenue_invoices & kiểm tra đối chiếu ngày
 │   │   └── dailyCalendar.ts    # Gom đơn bán theo ngày (Quán / Công ty, số set đọc từ ghi chú) + lưới lịch tháng cho pages/DailyCalendar.tsx (Nhật ký ngày → Lịch tháng)
 │   ├── lucian/                 # CSS phần tử Lucian UX/UI Prompt (lucianlabs.dev/uxui-prompt, MIT): tokens.css ánh xạ --ux-* sang biến giao diện,
 │   │                           #   u070-toasts.css (chồng thông báo), u219-theme.css (đổi giao diện vòng tròn); giữ dòng license đầu file
-│   ├── components/             # Các component tái sử dụng (ProductImageEditor = khung chọn / xoay / kéo căn / phóng ảnh món ở Sản phẩm → Ảnh, Header, CartModal, ShopMotion (khung motion + PopNumber; không có hiệu ứng hiện dần khi cuộn), Settings, StorefrontStock = công tắc Còn hàng / Hết hàng từng món trên trang khách (lưu ngay khi bấm), UpdateWatcher tự tải lại khi có bản mới...)
+│   ├── components/             # Các component tái sử dụng (SapoSyncPanel = đồng bộ tự động Sapo FnB 03:00 sáng & kiểm tra thiếu theo ngày cho Bún đậu, ProductImageEditor = khung chọn / xoay / kéo căn / phóng ảnh món ở Sản phẩm → Ảnh, Header, CartModal, ShopMotion (khung motion + PopNumber; không có hiệu ứng hiện dần khi cuộn), Settings, StorefrontStock = công tắc Còn hàng / Hết hàng từng món trên trang khách (lưu ngay khi bấm), UpdateWatcher tự tải lại khi có bản mới...)
 │   ├── pages/                  # Các trang màn hình giao diện Sổ Xanh & Hogi (ShopPage, Revenue, Expenses, DisposalPage = Nhập liệu → Hàng huỷ ghi hàng không đủ chất lượng bán, BatchStatsPage = Báo cáo → Theo đợt nhập kèm cột thanh toán / hàng huỷ...)
 │   └── thienbao/               # Phân hệ riêng cho domain thienbaoclothes.vercel.app (kết nối cụm DB độc lập zfawfaqqvfqzydnhrhkq, tiếng Việt cố định)
 │       ├── types.ts            # Kiểu dữ liệu Database riêng của Thiên Bảo Clothes (4 bảng độc lập)
@@ -125,10 +126,14 @@ web-nhap-lieu/
 ├── supabase/                   # Cấu hình và mã nguồn Backend Supabase
 │   ├── config.toml             # Cấu hình dự án Supabase cục bộ
 │   ├── backup_before_cleanup_2026-11-24.json # (gitignore) Bản sao các dòng đã xoá / sửa khi dọn dữ liệu trùng sau migrate
-│   ├── migrations/             # Các file migration SQL (gồm 20261025250000_enable_vault.sql kích hoạt Supabase Vault, 20261101090000_revenue_dau_den.sql thêm kênh doanh thu Bán dầu đen, 20261104090000_stock_disposals_purchase_payment.sql thêm bảng hàng huỷ stock_disposals + purchases.paid_on, 20261107044100_product_images.sql thêm bucket product-images + cột products.image_url/image_x/image_y/image_zoom, 20261107050834_dba_hardening.sql siết quyền EXECUTE hàm, search_path Vault, index khoá ngoại, gộp policy ingredients, 20261116090000_product_sold_out.sql thêm products.public_sold_out: món tạm hết hàng trên trang khách, submit_preorder từ chối, 20261120112000_edit_purchase_batch.sql thêm RPC update_purchase_batch cho phép admin sửa đợt nhập, 20261207180000_remove_hogi_cacao.sql ngừng bán hẳn Ca cao cho Hogi và lọc set chứa món ngừng bán trong get_company_sets, 20261213090000_remove_hogi_greek_flan.sql ngừng bán hẳn Sữa chua Hy Lạp, nước whey và Bánh flan cho Hogi)
+│   ├── migrations/             # Các file migration SQL (gồm 20261025250000_enable_vault.sql kích hoạt Supabase Vault, 20261101090000_revenue_dau_den.sql thêm kênh doanh thu Bán dầu đen, 20261104090000_stock_disposals_purchase_payment.sql thêm bảng hàng huỷ stock_disposals + purchases.paid_on, 20261107044100_product_images.sql thêm bucket product-images + cột products.image_url/image_x/image_y/image_zoom, 20261107050834_dba_hardening.sql siết quyền EXECUTE hàm, search_path Vault, index khoá ngoại, gộp policy ingredients, 20261116090000_product_sold_out.sql thêm products.public_sold_out: món tạm hết hàng trên trang khách, submit_preorder từ chối, 20261120112000_edit_purchase_batch.sql thêm RPC update_purchase_batch cho phép admin sửa đợt nhập, 20261207180000_remove_hogi_cacao.sql ngừng bán hẳn Ca cao cho Hogi và lọc set chứa món ngừng bán trong get_company_sets, 20261213090000_remove_hogi_greek_flan.sql ngừng bán hẳn Sữa chua Hy Lạp, nước whey và Bánh flan cho Hogi, 20261214170000_sapo_fnb_sync.sql đồng bộ tự động Sapo FnB lúc 03:00 sáng + sapo_sync_logs + RPC Vault & service_role)
 │   └── functions/              # Edge Functions chạy trên nền tảng Deno
 │       ├── admin-users/        # Quản lý tài khoản nhân viên
-│       └── chat-assistant/     # Trợ lý AI phân tích số liệu bán hàng
+│       ├── chat-assistant/     # Trợ lý AI phân tích số liệu bán hàng
+│       └── sapo-sync/          # Đồng bộ hoá đơn Sapo FnB -> revenue_invoices cho Bún đậu (03:00 cron / admin / extension)
+│
+├── tools/                      # Công cụ bổ trợ vận hành
+│   └── sapo-sync-extension/    # Chrome/Edge Extension 1 chạm lấy x-fnb-token từ Sapo FnB gửi về Sổ Xanh (chia sẻ cho nhiều máy)
 │
 └── .github/                    # Tác vụ CI/CD tự động
     └── workflows/

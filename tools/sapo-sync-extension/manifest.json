@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Sổ Xanh · Sapo FnB Sync",
+  "version": "1.0.0",
+  "description": "Lấy x-fnb-token từ tab Sapo FnB đang đăng nhập và đồng bộ hoá đơn sang Sổ Xanh chỉ với 1 chạm.",
+  "permissions": ["storage", "activeTab", "scripting", "webRequest"],
+  "host_permissions": ["https://fnb.mysapo.vn/*", "https://*.supabase.co/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Sổ Xanh · Sapo FnB Sync"
+  }
+}

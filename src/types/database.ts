@@ -258,6 +258,36 @@ export type RevenueInvoice = {
   created_at: string
 }
 
+// Lịch sử đồng bộ Sapo FnB -> Sổ Xanh (supabase/migrations/20261214170000_sapo_fnb_sync.sql, chỉ admin)
+export type SapoSyncLog = {
+  id: string
+  store_id: string
+  from_date: string
+  to_date: string
+  trigger_source: 'cron' | 'manual' | 'extension'
+  status: 'success' | 'token_expired' | 'error'
+  fetched_count: number
+  inserted_count: number
+  updated_count: number
+  skipped_count: number
+  days_affected: number
+  message: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export type SapoSyncStatus = {
+  has_token: boolean
+  token_tail: string | null
+  token_exp: number | null
+  merchant_id: string
+  sapo_store_id: string
+  has_cron_url: boolean
+  has_cron_secret: boolean
+  has_extension_key: boolean
+  cron_active: boolean
+}
+
 // Bảng giá set của trang đặt trước (supabase/migrations/20261025180000_storefront_set_prices.sql, chỉ admin)
 export type StorefrontSetPrice = {
   id: string
@@ -728,6 +758,14 @@ export type Database = {
           { foreignKeyName: 'revenue_invoices_store_id_fkey'; columns: ['store_id']; isOneToOne: false; referencedRelation: 'stores'; referencedColumns: ['id'] },
         ]
       }
+      sapo_sync_logs: {
+        Row: SapoSyncLog
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: 'sapo_sync_logs_store_id_fkey'; columns: ['store_id']; isOneToOne: false; referencedRelation: 'stores'; referencedColumns: ['id'] },
+        ]
+      }
       storefront_set_prices: {
         Row: StorefrontSetPrice
         Insert: never
@@ -846,6 +884,19 @@ export type Database = {
       import_revenue_invoices: {
         Args: { p_store_id: string; p_rows: unknown }
         Returns: { inserted: number; updated: number; days: number }
+      }
+      // supabase/migrations/20261214170000_sapo_fnb_sync.sql
+      admin_get_sapo_sync_status: {
+        Args: Record<never, never>
+        Returns: SapoSyncStatus
+      }
+      admin_save_sapo_config: {
+        Args: { p_function_url: string; p_merchant_id: string; p_sapo_store_id: string; p_token?: string | null }
+        Returns: SapoSyncStatus
+      }
+      admin_get_or_rotate_sapo_extension_key: {
+        Args: { p_rotate?: boolean }
+        Returns: { extension_key: string; function_url: string }
       }
       // supabase/migrations/20261025240000_preorders.sql (khách không đăng nhập gọi được)
       submit_preorder: {
