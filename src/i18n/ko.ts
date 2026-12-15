@@ -971,6 +971,7 @@ export const ko: Record<string, string> = {
   'Số tài khoản chỉ gồm chữ số': '계좌번호는 숫자만 입력하세요',
   'Giá set': '세트 가격',
   'Mỗi dòng là giá của một loại set. "Set mix vị" áp dụng cho mọi set còn lại của dòng món có nhiều vị. Món chỉ có một vị (ví dụ bánh flan) không cần nhập: tự tính theo giá từng hũ.': '각 행은 세트 종류별 가격입니다. "혼합 세트"는 맛이 여러 가지인 라인의 나머지 모든 세트에 적용됩니다. 맛이 하나뿐인 라인(예: 플랑)은 입력할 필요 없이 1개 가격으로 계산됩니다.',
+  'Set 2 hũ': '2개입 세트',
   'Set 4 hũ': '4개입 세트',
   'Set 6 hũ': '6개입 세트',
   'Áp dụng cho': '적용 대상',

@@ -971,6 +971,7 @@ export const zh: Record<string, string> = {
   'Số tài khoản chỉ gồm chữ số': '账号只能包含数字',
   'Giá set': '套餐价格',
   'Mỗi dòng là giá của một loại set. "Set mix vị" áp dụng cho mọi set còn lại của dòng món có nhiều vị. Món chỉ có một vị (ví dụ bánh flan) không cần nhập: tự tính theo giá từng hũ.': '每行是一种套餐的价格。“混合套餐”适用于有多种口味的品类中其余所有套餐。只有一种口味的品类（如布丁）无需填写，按每罐价格计算。',
+  'Set 2 hũ': '2 罐套餐',
   'Set 4 hũ': '4 罐套餐',
   'Set 6 hũ': '6 罐套餐',
   'Áp dụng cho': '适用于',

@@ -1,11 +1,11 @@
-// Trang bán hàng công khai (/hogi, /shop/<mã quán>): ĐẶT TRƯỚC theo set (4 hoặc 6 hũ, tự chọn vị) như kênh Công ty.
+// Trang bán hàng công khai (/hogi, /shop/<mã quán>): ĐẶT TRƯỚC theo set (2, 4 hoặc 6 hũ, tự chọn vị) như kênh Công ty.
 // Không lấy tồn kho: ai đặt gì nhận đó. Giỏ hàng gồm dòng set và dòng món lẻ (vd: sữa chua Hy Lạp); nội dung đơn gửi qua Hangout (hoặc Zalo).
 import { frameFrom, type ImageFrame } from './productImage'
 
-export const SET_SIZES = [4, 6] as const
+export const SET_SIZES = [2, 4, 6] as const
 export type SetSize = (typeof SET_SIZES)[number]
 
-// mode: 'set' = gộp vào set 4 / 6 hũ, 'single' = bán lẻ từng phần / chai
+// mode: 'set' = gộp vào set 2 / 4 / 6 hũ, 'single' = bán lẻ từng phần / chai
 export type MenuItem = {
   id: string
   name: string

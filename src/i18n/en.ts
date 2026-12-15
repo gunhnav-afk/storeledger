@@ -971,6 +971,7 @@ export const en: Record<string, string> = {
   'Số tài khoản chỉ gồm chữ số': 'The account number must contain digits only',
   'Giá set': 'Set prices',
   'Mỗi dòng là giá của một loại set. "Set mix vị" áp dụng cho mọi set còn lại của dòng món có nhiều vị. Món chỉ có một vị (ví dụ bánh flan) không cần nhập: tự tính theo giá từng hũ.': 'Each row is the price of one kind of set. "Mixed set" applies to every other set of a line that has several flavors. Single-item lines (e.g. flan) need no row: they are priced per jar.',
+  'Set 2 hũ': 'Set of 2',
   'Set 4 hũ': 'Set of 4',
   'Set 6 hũ': 'Set of 6',
   'Áp dụng cho': 'Applies to',

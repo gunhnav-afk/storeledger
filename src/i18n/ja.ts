@@ -971,6 +971,7 @@ export const ja: Record<string, string> = {
   'Số tài khoản chỉ gồm chữ số': '口座番号は数字のみで入力してください',
   'Giá set': 'セット価格',
   'Mỗi dòng là giá của một loại set. "Set mix vị" áp dụng cho mọi set còn lại của dòng món có nhiều vị. Món chỉ có một vị (ví dụ bánh flan) không cần nhập: tự tính theo giá từng hũ.': '各行は1種類のセットの価格です。「ミックスセット」は複数の味がある系統の、それ以外のすべてのセットに適用されます。味が1つだけの系統（例：フラン）は入力不要で、1個ずつの価格で計算されます。',
+  'Set 2 hũ': '2 個セット',
   'Set 4 hũ': '4 個セット',
   'Set 6 hũ': '6 個セット',
   'Áp dụng cho': '適用対象',
