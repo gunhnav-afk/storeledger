@@ -53,7 +53,7 @@ const vnd = (v: number) => `${new Intl.NumberFormat('vi-VN').format(v)}đ`
 const REFRESH_MS = 60_000
 
 // Trang đặt trước của một quán (/hogi, /shop/<mã quán>): khách không cần đăng nhập.
-// Bán theo SET 4 hoặc 6 hũ, khách tự chọn vị cho từng set (giống kênh Công ty). Không lấy tồn kho: ai đặt gì nhận đó.
+// Bán theo SET 2, 4 hoặc 6 hũ, khách tự chọn vị cho từng set (giống kênh Công ty). Không lấy tồn kho: ai đặt gì nhận đó.
 // Tiếng Việt cố định vì dành cho khách của quán (không đi qua bộ dịch của app).
 export function ShopPage({ code: fixedCode }: { code?: string }) {
   const params = useParams()
@@ -306,7 +306,7 @@ function ShopMenu({ code }: { code: string }) {
               Sữa chua dẻo{' '}
               <span>và bánh flan</span>
             </h1>
-            <p>{store.tagline || 'Chọn set 4 hoặc 6 hũ rồi phối các vị bạn thích.'}</p>
+            <p>{store.tagline || 'Chọn set 2, 4 hoặc 6 hũ rồi phối các vị bạn thích.'}</p>
             <div className="shop-hero-cta">
               <a className="shop-cta" href="#chon-set">
                 Chọn set ngay
@@ -318,7 +318,7 @@ function ShopMenu({ code }: { code: string }) {
             <dl className="shop-hero-facts">
               <div>
                 <dt>Đóng gói</dt>
-                <dd>Set 4 hoặc 6 hũ</dd>
+                <dd>Set 2, 4 hoặc 6 hũ</dd>
               </div>
               <div>
                 <dt>Thực đơn</dt>
@@ -528,7 +528,7 @@ function ShopMenu({ code }: { code: string }) {
             <li>
               <span className="shop-step-no">1</span>
               <strong>Chọn cỡ set</strong>
-              <p>Set 4 hũ hoặc set 6 hũ, tuỳ nhu cầu của bạn.</p>
+              <p>Set 2, 4 hoặc 6 hũ, tuỳ nhu cầu của bạn.</p>
             </li>
             <li>
               <span className="shop-step-no">2</span>
