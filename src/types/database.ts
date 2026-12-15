@@ -294,7 +294,7 @@ export type SapoSyncStatus = {
 export type StorefrontSetPrice = {
   id: string
   store_id: string
-  set_size: 2 | 4 | 6
+  set_size: 4 | 6
   // null = giá mặc định cho set mix vị (category xác định dòng món áp dụng, null = mọi dòng)
   product_id: string | null
   category: string | null
@@ -488,7 +488,7 @@ export type PublicMenuResult = {
     name: string
     phone: string | null
     tagline: string | null
-    set_prices: { size: 2 | 4 | 6; product_id: string | null; price: number }[]
+    set_prices: { size: 4 | 6; product_id: string | null; price: number }[]
     bank: { code: string; account: string; holder: string } | null
     pay: { payload: string; label: string | null; holder: string } | null
     domain: string | null

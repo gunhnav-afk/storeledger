@@ -25,7 +25,7 @@ const SECTIONS: Section[] = [
     title: 'Bán hàng',
     items: [
       'Chọn kênh bán trước khi bấm món: “Quán” hoặc “Công ty” (Bún đậu: “Quán” hoặc “Đối tác”); giá tự lấy theo kênh và ngày bán.',
-      'Kênh “Công ty”: trước tiên vào Kho hàng → Phân phối → Cho công ty, nhập theo set 4 / set 6 (mỗi set mix nhiều vị). Khi bán, nhập số set, giá 1 set và tổng số hũ từng vị; hàng trừ vào phần đã phân phối cho công ty.',
+      'Kênh “Công ty”: trước tiên vào Kho hàng → Phân phối → Cho công ty, nhập theo set 2 / set 4 / set 6 (mỗi set mix nhiều vị). Khi bán, nhập số set, giá 1 set và tổng số hũ từng vị; hàng trừ vào phần đã phân phối cho công ty.',
       'Món nào chưa có ở quán thì phân phối trước rồi mới bán, để tồn tại quán không bị âm.',
       'Ghi đơn ngay khi bán. Nếu quên, đổi ngày bán sang đúng ngày rồi lưu.',
     ],

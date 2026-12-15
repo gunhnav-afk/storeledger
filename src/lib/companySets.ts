@@ -1,8 +1,12 @@
-// Phân phối cho Công ty theo set: mỗi nhóm là "N set cỡ 4 hoặc 6", trong mỗi set mix nhiều vị.
+// Phân phối cho Công ty theo set: mỗi nhóm là "N set cỡ 2, 4 hoặc 6", trong mỗi set mix nhiều vị.
 // Tổng hũ từng vị = Σ (số hũ vị đó trong 1 set × số set). Chỉ số lượng, không có giá vốn.
 
-export const SET_SIZES = [4, 6] as const
+export const SET_SIZES = [2, 4, 6] as const
 export type SetSize = (typeof SET_SIZES)[number]
+
+// Giá 1 set điền sẵn khi bán kênh Công ty (vẫn sửa được); cỡ không có ở đây thì để trống
+const DEFAULT_SET_PRICES: Partial<Record<number, number>> = { 2: 30000 }
+export const defaultSetPrice = (size: number): number | null => DEFAULT_SET_PRICES[size] ?? null
 
 export type SetGroup = {
   id: string

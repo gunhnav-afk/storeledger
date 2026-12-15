@@ -10,7 +10,7 @@ import { pageColour, withSlip } from '../lib/slip'
 import { clearCachedMenu, storefrontUrl } from '../lib/storefront'
 
 // Một dòng giá set: cỡ set, áp dụng cho ('' = set mix vị chung, 'cat:<nhóm>' = set mix vị của nhóm món, còn lại là mã vị), giá (chuỗi để cho phép ô trống khi gõ)
-type RuleDraft = { uid: number; size: 2 | 4 | 6; productId: string; price: string }
+type RuleDraft = { uid: number; size: 4 | 6; productId: string; price: string }
 type Settings = { is_public: boolean; public_phone: string; public_tagline: string; bankCode: string; bankAccount: string; bankHolder: string; qrPayload: string; qrLabel: string }
 type ProductOption = { id: string; name: string; category: string | null; public_sale_mode: 'set' | 'single' }
 
@@ -364,8 +364,7 @@ export function StorefrontSettings({ storeId, code, onSaved }: { storeId: string
         <div key={r.uid} className="row rule-row">
           <label>
             {t('Cỡ set')}
-            <select value={r.size} onChange={(e) => updateRule(r.uid, { size: Number(e.target.value) as 2 | 4 | 6 })}>
-              <option value={2}>{t('Set 2 hũ')}</option>
+            <select value={r.size} onChange={(e) => updateRule(r.uid, { size: Number(e.target.value) as 4 | 6 })}>
               <option value={4}>{t('Set 4 hũ')}</option>
               <option value={6}>{t('Set 6 hũ')}</option>
             </select>

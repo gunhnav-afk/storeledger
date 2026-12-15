@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  defaultSetPrice,
   describeSets,
   groupIssue,
   overHomeSets,
@@ -18,6 +19,17 @@ const names = new Map([
 ])
 
 describe('phân phối cho Công ty theo set', () => {
+  it('set 2: đủ 2 hũ là hợp lệ, giá điền sẵn 30.000đ; cỡ 4 / 6 không điền sẵn', () => {
+    const groups: SetGroup[] = [{ id: 'a', size: 2, count: 3, mix: { tt: 1, mt: 1 } }]
+    expect(groupIssue(groups[0])).toBeNull()
+    expect(groupIssue({ id: 'b', size: 2, count: 1, mix: { tt: 3 } })).toBe('mix_over')
+    expect(setTotals(groups).get('tt')).toBe(3)
+    expect(describeSets(groups, names)).toBe('3 set 2 (1 Truyền thống + 1 Matcha)')
+    expect(defaultSetPrice(2)).toBe(30000)
+    expect(defaultSetPrice(4)).toBeNull()
+    expect(defaultSetPrice(6)).toBeNull()
+  })
+
   it('set 4 và set 6 mix nhiều vị: cộng đúng tổng hũ từng vị', () => {
     const groups: SetGroup[] = [
       { id: 'a', size: 4, count: 5, mix: { tt: 2, cc: 2 } },

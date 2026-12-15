@@ -27,7 +27,7 @@ const ISSUES: Record<SetGroupIssue, string> = {
 let nextId = 1
 const newGroup = (): SetGroup => ({ id: `g${nextId++}`, size: 4, count: 1, mix: {} })
 
-// Phân phối từ nhà cho Công ty theo set 4 / set 6, mỗi set mix nhiều vị.
+// Phân phối từ nhà cho Công ty theo set 2 / 4 / 6, mỗi set mix nhiều vị.
 // Mỗi vị lưu một lần create_transfer (nơi nhận 'company'), ghi chú mô tả các set.
 export function CompanyDistribution({ storeId }: { storeId: string }) {
   const { t } = useI18n()

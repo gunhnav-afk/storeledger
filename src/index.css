@@ -4042,7 +4042,7 @@ input.overridden {
 }
 .shop-sizes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -5094,7 +5094,7 @@ input.overridden {
     bottom: 116px;
   }
   .shop-sizes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr));
     gap: 8px;
   }
   .shop-lines li {

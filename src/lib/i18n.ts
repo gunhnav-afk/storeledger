@@ -62,7 +62,7 @@ export const SERVER_MESSAGES = [
   'Bạn không có quyền xem cửa hàng này',
   'Chỉ admin được quản lý tài khoản',
   'Chỉ admin được sửa chi phí',
-  'Cỡ set chỉ nhận 4 hoặc 6',
+  'Cỡ set chỉ nhận 2, 4 hoặc 6',
   'Chưa có set nào',
   'Set chưa có vị nào',
   'Chỉ admin được xoá chi phí',

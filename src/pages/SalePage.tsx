@@ -12,7 +12,7 @@ import { useStoreCatalog, useStorePrices } from '../lib/useStoreCatalog'
 import { MAX_MONEY, MAX_QTY, errorMessage, formatDate, formatVND, notFuture, todayVN } from '../lib/format'
 import { salesChannels, usesDistribution, type SelectableChannel } from '../lib/storeFeatures'
 import { allocateSetTotal, allocatedTotal } from '../lib/companySale'
-import { saleFromSets, setKinds } from '../lib/companySets'
+import { defaultSetPrice, saleFromSets, setKinds } from '../lib/companySets'
 import { discountAmount, discountError, type DiscountType } from '../lib/discount'
 import type { CompanySetDbRow, Product, SaleChannel, StorePriceRow } from '../types/database'
 
@@ -370,7 +370,10 @@ function SaleForm({
                       <div className="sale-set-inputs">
                         <QtyStepper
                           value={picks[k.key]?.count ?? ''}
-                          onChange={(v) => setPick(k.key, { count: v })}
+                          onChange={(v) => {
+                            const fill = picks[k.key]?.price ? null : defaultSetPrice(k.size)
+                            setPick(k.key, fill === null ? { count: v } : { count: v, price: String(fill) })
+                          }}
                           min={0}
                           label={t('Số set bán: {name}', { name: mixText(k.mix) })}
                         />

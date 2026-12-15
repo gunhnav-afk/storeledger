@@ -82,31 +82,6 @@ describe('giá set', () => {
       { label: 'Mix vị', price: 70000 },
     ])
   })
-  it('set 2 hũ dùng giá mix của dòng món, kể cả set một vị đã có giá riêng ở cỡ 4 / 6', () => {
-    const yogurtItems = [
-      { ...item('tt', 'Truyền thống', 13000), category: 'Sữa chua' },
-      { ...item('pm', 'Phô mai', 15000), category: 'Sữa chua' },
-    ]
-    const flanItems = [
-      { ...item('ftt', 'Flan truyền thống', 10000), category: 'Bánh flan' },
-      { ...item('fmc', 'Flan matcha', 12500), category: 'Bánh flan' },
-    ]
-    const all = [...yogurtItems, ...flanItems]
-    const set2 = {
-      set_prices: [
-        { size: 4 as const, product_id: 'tt', category: null, price: 50000 },
-        { size: 4 as const, product_id: 'ftt', category: null, price: 40000 },
-        { size: 2 as const, product_id: null, category: 'Sữa chua', price: 30000 },
-        { size: 2 as const, product_id: null, category: 'Bánh flan', price: 30000 },
-      ],
-    }
-    expect(setPrice(2, { tt: 1, pm: 1 }, all, set2)).toBe(30000)
-    expect(setPrice(2, { tt: 2 }, all, set2)).toBe(30000)
-    expect(setPrice(2, { ftt: 2 }, all, set2)).toBe(30000)
-    expect(setPriceHints(2, yogurtItems, set2)).toEqual([{ label: 'Mix vị', price: 30000 }])
-    expect(addSet([], 2, { pm: 2 }, 3, all, set2)).toMatchObject([{ kind: 'set', size: 2, qty: 3, unitPrice: 30000 }])
-    expect(addSet([], 2, { pm: 1 }, 1, all, set2)).toEqual([])
-  })
 })
 
 describe('soạn set', () => {
