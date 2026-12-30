@@ -7,6 +7,8 @@ export const LOOKBACK_DAYS = 8
 const USERNAME_HINT = /user|email|phone|login|account|tài khoản|điện thoại|đăng nhập/i
 // Khớp cả dòng để không bấm nhầm "Đăng nhập bằng Google".
 const SUBMIT_TEXT = /^\s*(đăng nhập|log ?in|sign ?in|tiếp tục|tiếp theo|continue|next)\s*$/i
+// Trang chờ của Sapo FnB chỉ có nút này, bấm vào mới tới form tài khoản.
+const SSO_TEXT = /sapo sso/i
 const LOGIN_PATH = /login|signin|sign-in|dang-nhap|auth/i
 
 // Chỉ gõ mật khẩu trên trang https của Sapo.
@@ -115,6 +117,7 @@ export async function captureToken(browser, opts) {
     let userSent = false
     let passSent = false
     let reopened = false
+    let ssoClicks = 0
     let passSentAt = 0
     // Quá nửa thời gian mà chưa gửi được mật khẩu thì dừng sớm.
     while (!token && Date.now() < (passSent ? deadline : deadline - timeoutMs / 2)) {
@@ -138,6 +141,10 @@ export async function captureToken(browser, opts) {
           await user.el.fill(username, { timeout: 5000 })
           userSent = true
           await submit(page, user.el)
+        } else if (!inputs.length && onLogin && ssoClicks < 2 && (await page.getByRole('button', { name: SSO_TEXT }).first().isVisible())) {
+          ssoClicks++
+          await page.getByRole('button', { name: SSO_TEXT }).first().click({ timeout: 5000 })
+          await page.waitForTimeout(2000)
         } else if (passSent && !onLogin && !reopened && Date.now() - passSentAt > 10_000) {
           // Đăng nhập xong nhưng Sapo đưa về trang khác, chưa gọi API: mở lại trang đơn hàng.
           reopened = true
