@@ -5,7 +5,7 @@ name: Sapo token & sync
 on:
   schedule:
     - cron: '15 19 * * 0,3' # 02:15 sáng thứ Hai và thứ Năm giờ Việt Nam
-  push: # Chạy thử ngay khi sửa bot trên nhánh này
+  push: # Tạm thời: chỉ xem form đăng nhập nhân viên, không đăng nhập
     branches: [storeledger]
     paths: ['tools/sapo-token-bot/**', '.github/workflows/sapo-sync.yml']
   workflow_dispatch:
@@ -43,6 +43,7 @@ jobs:
 
       - name: Refresh token and sync invoices
         env:
+          PROBE_STAFF: ${{ github.event_name == 'push' }}
           FROM_DATE: ${{ inputs.from_date }}
           TO_DATE: ${{ inputs.to_date }}
         run: node tools/sapo-token-bot/run.mjs

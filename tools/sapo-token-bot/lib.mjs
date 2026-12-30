@@ -71,7 +71,7 @@ async function visibleInputs(page) {
 }
 
 // Mô tả form khi lỗi để chỉnh bot theo trang thật. Không đọc giá trị ô nhập vì log có thể công khai.
-async function describePage(page) {
+export async function describePage(page) {
   const parts = []
   for (const frame of page.frames()) {
     const items = await frame
@@ -94,8 +94,21 @@ async function describePage(page) {
 // Ưu tiên bấm nút: form không có nút submit chuẩn thì phím Enter không có tác dụng.
 async function submit(page, input) {
   const button = page.getByRole('button', { name: SUBMIT_TEXT }).first()
-  if (await button.isVisible()) await button.click({ timeout: 5000 })
-  else await input.press('Enter', { timeout: 5000 })
+  if (await button.isVisible()) {
+    const ready = await button.click({ trial: true, timeout: 10_000 }).then(() => true, () => false)
+    if (!ready) throw new LoginFormError('Đã điền form nhưng nút đăng nhập vẫn khoá, CHƯA gửi được mật khẩu')
+    await button.click({ timeout: 5000 })
+  } else await input.press('Enter', { timeout: 5000 })
+}
+
+// Chỉ xem form ở tab Nhân viên của trang đăng nhập, không điền gì.
+export async function probeStaffForm(browser) {
+  const page = await browser.newPage({ locale: 'vi-VN' })
+  await page.goto(ORDERS_URL, { waitUntil: 'domcontentloaded', timeout: 45_000 })
+  await page.getByText('Nhân viên', { exact: true }).first().click({ timeout: 20_000 })
+  await page.waitForTimeout(6000)
+  const scripts = await page.evaluate(() => [...document.scripts].map((n) => n.src).filter((u) => /captcha|turnstile|challenges/i.test(u)).map((u) => u.split('?')[0]))
+  return `${await describePage(page)} ## script chống bot: ${scripts.join(', ') || 'không thấy'}`
 }
 
 export async function captureToken(browser, opts) {
@@ -159,6 +172,8 @@ export async function captureToken(browser, opts) {
     if (token) return token
 
     const stillLogin = await page.locator('input[type=password]:visible').count().catch(() => 0)
+    const notice = await page.locator('[role=alert], [class*=error i], [class*=toast i]').allInnerTexts().catch(() => [])
+    console.log(`    Thông báo trên trang: ${notice.join(' | ').replace(/\s+/g, ' ').slice(0, 300) || '(không có)'}`)
     console.log(`    Cấu trúc trang: ${(await describePage(page)).replace(/\s+/g, ' ')}`)
     throw new Error(
       stillLogin && passSent
