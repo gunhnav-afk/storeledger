@@ -200,10 +200,14 @@ export default {
     // --- 0. Cấp tài khoản Sapo cho bot GitHub Actions (duy nhất bot được đọc) ---
     if (body.action === "get_login") {
       if (callerRole !== "github") return fail("Không có quyền đọc tài khoản Sapo", 403);
+      const ownerPhone = (Deno.env.get("SAPO_OWNER_PHONE") ?? "").trim();
       const username = (Deno.env.get("SAPO_USERNAME") ?? "").trim();
       const password = Deno.env.get("SAPO_PASSWORD") ?? "";
-      if (!username || !password) return fail("Thiếu SAPO_USERNAME / SAPO_PASSWORD trong Edge Function Secrets", 500);
-      return reply({ ok: true, username, password });
+      const missing = Object.entries({ SAPO_OWNER_PHONE: ownerPhone, SAPO_USERNAME: username, SAPO_PASSWORD: password })
+        .filter(([, value]) => !value)
+        .map(([name]) => name);
+      if (missing.length) return fail(`Thiếu ${missing.join(", ")} trong Edge Function Secrets`, 400);
+      return reply({ ok: true, owner_phone: ownerPhone, username, password });
     }
 
     // --- 1. Lưu token mới từ Extension hoặc Admin ---

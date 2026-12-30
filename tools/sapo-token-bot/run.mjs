@@ -1,7 +1,7 @@
 // Chạy bởi .github/workflows/sapo-sync.yml. Cách cài secrets: xem README.md cùng thư mục.
 import { chromium } from 'playwright-core'
 import { decodeJwtExp } from '../../supabase/functions/sapo-sync/lib.ts'
-import { callEdge, captureToken, githubIdToken, probeStaffForm, resolveChunks } from './lib.mjs'
+import { callEdge, captureToken, githubIdToken, resolveChunks } from './lib.mjs'
 
 const EDGE_URL = 'https://azzhgwqtiiutuctqdtxv.supabase.co/functions/v1/sapo-sync'
 
@@ -10,28 +10,19 @@ function mask(value) {
 }
 
 async function main() {
-  if (process.env.PROBE_STAFF === 'true') {
-    const browser = await chromium.launch({ channel: 'chrome' })
-    try {
-      console.log(`Form nhân viên: ${(await probeStaffForm(browser)).replace(/\s+/g, ' ')}`)
-    } finally {
-      await browser.close()
-    }
-    return
-  }
-
   const chunks = resolveChunks(process.env.FROM_DATE, process.env.TO_DATE)
   const edge = { url: EDGE_URL, getIdToken: githubIdToken }
 
-  const { username, password } = await callEdge(edge, { action: 'get_login' })
+  const { owner_phone: ownerPhone, username, password } = await callEdge(edge, { action: 'get_login' })
   mask(password)
   mask(username)
+  mask(ownerPhone)
 
   console.log('1/3 Đăng nhập Sapo và lấy token…')
   const browser = await chromium.launch({ channel: 'chrome' })
   let token
   try {
-    token = await captureToken(browser, { username, password })
+    token = await captureToken(browser, { ownerPhone, username, password })
   } finally {
     await browser.close()
   }

@@ -4,8 +4,8 @@ Workflow `.github/workflows/sapo-sync.yml` chạy 02:15 sáng **thứ Hai và th
 
 ## Cài một lần
 
-1. Nên tạo tài khoản nhân viên Sapo riêng, chỉ có quyền xem đơn hàng của quán.
-2. Supabase → **Edge Functions → Secrets**: thêm `SAPO_USERNAME` và `SAPO_PASSWORD`. GitHub không giữ secret nào: mỗi lượt chạy, bot dùng thẻ định danh do GitHub ký (OIDC), Edge Function kiểm tra đúng repo / workflow / nhánh (`isAllowedGithubRun` trong `sapo-sync/lib.ts`) rồi mới cấp tài khoản.
+1. Sapo → **Thêm nhân viên**: tạo tài khoản riêng cho bot, chỉ cần quyền xem đơn hàng. Không dùng tài khoản chủ cửa hàng: đường SSO của chủ có lớp chống bot.
+2. Supabase → **Edge Functions → Secrets**: thêm `SAPO_OWNER_PHONE` (SĐT chủ cửa hàng, ô đầu tiên ở tab Nhân viên), `SAPO_USERNAME` và `SAPO_PASSWORD` của nhân viên bot. GitHub không giữ secret nào: mỗi lượt chạy, bot dùng thẻ định danh do GitHub ký (OIDC), Edge Function kiểm tra đúng repo / workflow / nhánh (`isAllowedGithubRun` trong `sapo-sync/lib.ts`) rồi mới cấp tài khoản.
 3. Đưa workflow lên nhánh `master` (GitHub chỉ chạy lịch trên nhánh mặc định).
 4. **Actions → Sapo token & sync → Run workflow** để chạy thử lần đầu.
 

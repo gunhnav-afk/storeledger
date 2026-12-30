@@ -4,13 +4,6 @@ import { decodeJwtExp, GITHUB_OIDC_AUDIENCE, splitDateRange, yesterdayVN } from 
 export const ORDERS_URL = 'https://fnb.mysapo.vn/admin/orders'
 export const LOOKBACK_DAYS = 8
 
-const USERNAME_HINT = /user|email|phone|login|account|tài khoản|điện thoại|đăng nhập/i
-// Khớp cả dòng để không bấm nhầm "Đăng nhập bằng Google".
-const SUBMIT_TEXT = /^\s*(đăng nhập|log ?in|sign ?in|tiếp tục|tiếp theo|continue|next)\s*$/i
-// Trang chờ của Sapo FnB chỉ có nút này, bấm vào mới tới form tài khoản.
-const SSO_TEXT = /sapo sso/i
-const LOGIN_PATH = /login|signin|sign-in|dang-nhap|auth/i
-
 // Chỉ gõ mật khẩu trên trang https của Sapo.
 export function isSapoUrl(raw) {
   try {
@@ -59,19 +52,8 @@ export function isUsableToken(token, nowMs = Date.now()) {
   return exp !== null && exp * 1000 > nowMs
 }
 
-async function visibleInputs(page) {
-  const out = []
-  for (const el of await page.locator('input').all()) {
-    const type = ((await el.getAttribute('type', { timeout: 2000 })) || 'text').toLowerCase()
-    if (!['text', 'email', 'tel', 'password'].includes(type) || !(await el.isVisible())) continue
-    const hint = await el.evaluate((n) => [n.name, n.id, n.placeholder, n.autocomplete].join(' '), null, { timeout: 2000 })
-    out.push({ el, type, hint })
-  }
-  return out
-}
-
 // Mô tả form khi lỗi để chỉnh bot theo trang thật. Không đọc giá trị ô nhập vì log có thể công khai.
-export async function describePage(page) {
+async function describePage(page) {
   const parts = []
   for (const frame of page.frames()) {
     const items = await frame
@@ -91,28 +73,22 @@ export async function describePage(page) {
   return parts.join(' ## ')
 }
 
-// Ưu tiên bấm nút: form không có nút submit chuẩn thì phím Enter không có tác dụng.
-async function submit(page, input) {
-  const button = page.getByRole('button', { name: SUBMIT_TEXT }).first()
-  if (await button.isVisible()) {
-    const ready = await button.click({ trial: true, timeout: 10_000 }).then(() => true, () => false)
-    if (!ready) throw new LoginFormError('Đã điền form nhưng nút đăng nhập vẫn khoá, CHƯA gửi được mật khẩu')
-    await button.click({ timeout: 5000 })
-  } else await input.press('Enter', { timeout: 5000 })
-}
-
-// Chỉ xem form ở tab Nhân viên của trang đăng nhập, không điền gì.
-export async function probeStaffForm(browser) {
-  const page = await browser.newPage({ locale: 'vi-VN' })
-  await page.goto(ORDERS_URL, { waitUntil: 'domcontentloaded', timeout: 45_000 })
+// Đăng nhập ở tab "Nhân viên" (form riêng trên fnb.mysapo.vn, không qua SSO). Chỉ gửi mật khẩu đúng một lần để không bị khoá tài khoản.
+async function loginAsStaff(page, { ownerPhone, username, password, isTrusted }) {
   await page.getByText('Nhân viên', { exact: true }).first().click({ timeout: 20_000 })
-  await page.waitForTimeout(6000)
-  const scripts = await page.evaluate(() => [...document.scripts].map((n) => n.src).filter((u) => /captcha|turnstile|challenges/i.test(u)).map((u) => u.split('?')[0]))
-  return `${await describePage(page)} ## script chống bot: ${scripts.join(', ') || 'không thấy'}`
+  if (!isTrusted(page.url())) throw new Error(`Trang đăng nhập không thuộc Sapo, dừng để không lộ mật khẩu: ${safeUrl(page.url())}`)
+  await page.getByPlaceholder('Số điện thoại chủ cửa hàng').fill(ownerPhone, { timeout: 10_000 })
+  await page.getByPlaceholder('Tên đăng nhập').fill(username, { timeout: 5000 })
+  await page.getByPlaceholder('Mật khẩu').fill(password, { timeout: 5000 })
+  const button = page.getByRole('button', { name: 'Đăng nhập', exact: true })
+  await button.click({ trial: true, timeout: 10_000 }).catch(() => {
+    throw new Error('Đã điền form nhưng nút đăng nhập vẫn khoá, CHƯA gửi được mật khẩu')
+  })
+  await button.click({ timeout: 5000 })
 }
 
 export async function captureToken(browser, opts) {
-  const { username, password, ordersUrl = ORDERS_URL, isTrusted = isSapoUrl, timeoutMs = 90_000 } = opts
+  const { ordersUrl = ORDERS_URL, isTrusted = isSapoUrl, timeoutMs = 60_000 } = opts
   const context = await browser.newContext({ locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', serviceWorkers: 'block' })
   try {
     const apiOrigin = new URL(ordersUrl).origin
@@ -125,70 +101,36 @@ export async function captureToken(browser, opts) {
     const page = await context.newPage()
     const open = () => page.goto(ordersUrl, { waitUntil: 'domcontentloaded', timeout: 45_000 })
     await open().catch(open)
+    try {
+      await loginAsStaff(page, { ...opts, isTrusted })
+    } catch (e) {
+      console.log(`    Cấu trúc trang: ${(await describePage(page)).replace(/\s+/g, ' ')}`)
+      throw e
+    }
 
-    const deadline = Date.now() + timeoutMs
-    let userSent = false
-    let passSent = false
+    const onLogin = async () =>
+      /\/login/.test(new URL(page.url()).pathname) || (await page.getByPlaceholder('Mật khẩu').isVisible().catch(() => false))
+    const start = Date.now()
     let reopened = false
-    let ssoClicks = 0
-    let passSentAt = 0
-    // Quá nửa thời gian mà chưa gửi được mật khẩu thì dừng sớm.
-    while (!token && Date.now() < (passSent ? deadline : deadline - timeoutMs / 2)) {
-      try {
-        const inputs = await visibleInputs(page)
-        const pass = inputs.find((i) => i.type === 'password')
-        const texts = inputs.filter((i) => i.type !== 'password')
-        const user = texts.find((i) => USERNAME_HINT.test(i.hint)) ?? (texts.length === 1 ? texts[0] : undefined)
-        const onLogin = Boolean(pass) || LOGIN_PATH.test(new URL(page.url()).pathname)
-        if (onLogin && !isTrusted(page.url())) throw new UntrustedPageError(page.url())
-
-        if (pass && !passSent) {
-          if (user) await user.el.fill(username, { timeout: 5000 })
-          else if (!userSent) throw new LoginFormError('Không nhận ra ô tài khoản trên trang đăng nhập Sapo')
-          await pass.el.fill(password, { timeout: 5000 })
-          // Đánh dấu trước khi gửi: chỉ thử mật khẩu một lần, tránh bị Sapo khoá tài khoản.
-          passSent = true
-          passSentAt = Date.now()
-          await submit(page, pass.el)
-        } else if (!pass && user && onLogin && !userSent) {
-          await user.el.fill(username, { timeout: 5000 })
-          userSent = true
-          await submit(page, user.el)
-        } else if (!inputs.length && onLogin && ssoClicks < 2 && (await page.getByRole('button', { name: SSO_TEXT }).first().isVisible())) {
-          ssoClicks++
-          await page.getByRole('button', { name: SSO_TEXT }).first().click({ timeout: 5000 })
-          await page.waitForTimeout(2000)
-        } else if (passSent && !onLogin && !reopened && Date.now() - passSentAt > 10_000) {
-          // Đăng nhập xong nhưng Sapo đưa về trang khác, chưa gọi API: mở lại trang đơn hàng.
-          reopened = true
-          await open()
-        }
-      } catch (e) {
-        if (e instanceof UntrustedPageError || e instanceof LoginFormError) throw e
-        // Trang đang chuyển hướng giữa chừng: thử lại ở vòng sau.
+    while (!token && Date.now() - start < timeoutMs) {
+      if (!reopened && Date.now() - start > 10_000 && !(await onLogin())) {
+        // Đã vào nhưng Sapo đưa về trang khác, chưa gọi API: mở lại trang đơn hàng.
+        reopened = true
+        await open().catch(() => {})
       }
-      if (!token) await page.waitForTimeout(500)
+      await page.waitForTimeout(500)
     }
     if (token) return token
 
-    const stillLogin = await page.locator('input[type=password]:visible').count().catch(() => 0)
-    const notice = await page.locator('[role=alert], [class*=error i], [class*=toast i]').allInnerTexts().catch(() => [])
-    console.log(`    Thông báo trên trang: ${notice.join(' | ').replace(/\s+/g, ' ').slice(0, 300) || '(không có)'}`)
-    console.log(`    Cấu trúc trang: ${(await describePage(page)).replace(/\s+/g, ' ')}`)
-    throw new Error(
-      stillLogin && passSent
-        ? `Đã gửi mật khẩu nhưng Sapo không cho vào (sai tài khoản/mật khẩu, hoặc đòi captcha/OTP). Trang: ${safeUrl(page.url())}`
-        : `Hết thời gian chờ mà không thấy x-fnb-token (đã gửi mật khẩu: ${passSent ? 'có' : 'chưa'}). Trang: ${safeUrl(page.url())}`,
-    )
+    if (await onLogin()) {
+      const notice = await page.locator('[role=alert], [class*=error i], [class*=toast i]').allInnerTexts().catch(() => [])
+      console.log(`    Thông báo trên trang: ${notice.join(' | ').replace(/\s+/g, ' ').slice(0, 300) || '(không có)'}`)
+      console.log(`    Cấu trúc trang: ${(await describePage(page)).replace(/\s+/g, ' ')}`)
+      throw new Error('Đã bấm Đăng nhập nhưng Sapo không cho vào: sai số điện thoại chủ quán / tên đăng nhập / mật khẩu, hoặc bị đòi xác minh')
+    }
+    throw new Error(`Đã đăng nhập nhưng không thấy x-fnb-token (tài khoản có quyền xem Đơn hàng chưa?). Trang: ${safeUrl(page.url())}`)
   } finally {
     await context.close()
-  }
-}
-
-class LoginFormError extends Error {}
-class UntrustedPageError extends Error {
-  constructor(url) {
-    super(`Trang đăng nhập không thuộc Sapo, dừng để không lộ mật khẩu: ${safeUrl(url)}`)
   }
 }
 
