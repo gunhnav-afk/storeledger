@@ -68,6 +68,27 @@ async function visibleInputs(page) {
   return out
 }
 
+// Mô tả form khi lỗi để chỉnh bot theo trang thật. Không đọc giá trị ô nhập vì log có thể công khai.
+async function describePage(page) {
+  const parts = []
+  for (const frame of page.frames()) {
+    const items = await frame
+      .evaluate(() =>
+        [...document.querySelectorAll('input, button, [role=button], a, iframe')].slice(0, 40).map((n) => {
+          const shown = n.getClientRects().length > 0 ? '' : ' (ẩn)'
+          const attrs = ['type', 'name', 'id', 'placeholder', 'autocomplete', 'role']
+            .filter((a) => n.getAttribute(a))
+            .map((a) => `${a}=${n.getAttribute(a)}`)
+          const text = n.tagName === 'INPUT' ? '' : (n.textContent || '').trim().slice(0, 40)
+          return `${n.tagName.toLowerCase()}[${attrs.join(' ')}]${text ? ` "${text}"` : ''}${shown}`
+        }),
+      )
+      .catch(() => [])
+    parts.push(`${safeUrl(frame.url())}: ${items.join(' | ') || '(trống)'}`)
+  }
+  return parts.join(' ## ')
+}
+
 // Ưu tiên bấm nút: form không có nút submit chuẩn thì phím Enter không có tác dụng.
 async function submit(page, input) {
   const button = page.getByRole('button', { name: SUBMIT_TEXT }).first()
@@ -95,7 +116,8 @@ export async function captureToken(browser, opts) {
     let passSent = false
     let reopened = false
     let passSentAt = 0
-    while (!token && Date.now() < deadline) {
+    // Quá nửa thời gian mà chưa gửi được mật khẩu thì dừng sớm.
+    while (!token && Date.now() < (passSent ? deadline : deadline - timeoutMs / 2)) {
       try {
         const inputs = await visibleInputs(page)
         const pass = inputs.find((i) => i.type === 'password')
@@ -130,6 +152,7 @@ export async function captureToken(browser, opts) {
     if (token) return token
 
     const stillLogin = await page.locator('input[type=password]:visible').count().catch(() => 0)
+    console.log(`    Cấu trúc trang: ${(await describePage(page)).replace(/\s+/g, ' ')}`)
     throw new Error(
       stillLogin && passSent
         ? `Đã gửi mật khẩu nhưng Sapo không cho vào (sai tài khoản/mật khẩu, hoặc đòi captcha/OTP). Trang: ${safeUrl(page.url())}`
