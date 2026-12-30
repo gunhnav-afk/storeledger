@@ -1,0 +1,51 @@
+# Tự đăng nhập Sapo FnB, lấy x-fnb-token mới, lưu vào Vault và đồng bộ bù 8 ngày gần nhất cho quán Bún đậu.
+# Chạy 2 lần/tuần: một lần lỗi thì lần sau vẫn bù đủ. Hoá đơn hằng ngày vẫn do pg_cron 03:00 đồng bộ.
+name: Sapo token & sync
+
+on:
+  schedule:
+    - cron: '15 19 * * 0,3' # 02:15 sáng thứ Hai và thứ Năm giờ Việt Nam
+  push: # Tạm thời: thử đăng nhập từ nhánh, không ghi vào Sổ Xanh
+    branches: [storeledger]
+    paths: ['tools/sapo-token-bot/**', '.github/workflows/sapo-sync.yml']
+  workflow_dispatch:
+    inputs:
+      from_date:
+        description: 'Từ ngày YYYY-MM-DD (bỏ trống = 8 ngày gần nhất)'
+        required: false
+      to_date:
+        description: 'Đến ngày YYYY-MM-DD (bỏ trống = hôm qua)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sapo-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Dùng Chrome có sẵn trên runner nên không phải tải trình duyệt; cài ngoài package.json để không ảnh hưởng build web.
+      - name: Install Playwright
+        run: npm install --prefix tools/sapo-token-bot --no-save --no-package-lock --ignore-scripts playwright-core@1.60.0
+
+      - name: Refresh token and sync invoices
+        env:
+          SAPO_USERNAME: ${{ secrets.SAPO_USERNAME }}
+          SAPO_PASSWORD: ${{ secrets.SAPO_PASSWORD }}
+          SOXANH_EXTENSION_BUNDLE: ${{ secrets.SOXANH_EXTENSION_BUNDLE }}
+          LOGIN_ONLY: ${{ github.event_name == 'push' }}
+          FROM_DATE: ${{ inputs.from_date }}
+          TO_DATE: ${{ inputs.to_date }}
+        run: node tools/sapo-token-bot/run.mjs

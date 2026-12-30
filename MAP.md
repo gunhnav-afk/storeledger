@@ -137,10 +137,12 @@ web-nhap-lieu/
 │       └── sapo-sync/          # Đồng bộ hoá đơn Sapo FnB -> revenue_invoices cho Bún đậu (03:00 cron / admin / extension)
 │
 ├── tools/                      # Công cụ bổ trợ vận hành
-│   └── sapo-sync-extension/    # Chrome/Edge Extension 1 chạm lấy x-fnb-token từ Sapo FnB gửi về Sổ Xanh (chia sẻ cho nhiều máy)
+│   ├── sapo-sync-extension/    # Chrome/Edge Extension 1 chạm lấy x-fnb-token từ Sapo FnB gửi về Sổ Xanh (chia sẻ cho nhiều máy)
+│   └── sapo-token-bot/         # Bot Playwright chạy trên GitHub Actions: tự đăng nhập Sapo, lấy x-fnb-token và đồng bộ bù (lib.mjs, run.mjs, test: lib.test.mjs, cách cài secrets: README.md)
 │
 └── .github/                    # Tác vụ CI/CD tự động
     └── workflows/
+        ├── sapo-sync.yml          # Chạy sapo-token-bot 02:15 sáng thứ Hai & thứ Năm (giờ VN) hoặc bấm chạy tay
         └── keep-supabase-alive.yml # Workflow tự động giữ instance Supabase miễn phí không bị ngủ
 ```
 
