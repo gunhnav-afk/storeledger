@@ -1,5 +1,5 @@
 // Bot lấy x-fnb-token bằng trình duyệt ẩn rồi gọi Edge Function sapo-sync. Không bao giờ in token / mật khẩu ra log.
-import { decodeJwtExp, splitDateRange, yesterdayVN } from '../../supabase/functions/sapo-sync/lib.ts'
+import { decodeJwtExp, GITHUB_OIDC_AUDIENCE, splitDateRange, yesterdayVN } from '../../supabase/functions/sapo-sync/lib.ts'
 
 export const ORDERS_URL = 'https://fnb.mysapo.vn/admin/orders'
 export const LOOKBACK_DAYS = 8
@@ -29,19 +29,18 @@ export function safeUrl(raw) {
   }
 }
 
-export function parseBundle(raw) {
-  let b
-  try {
-    b = JSON.parse(raw)
-  } catch {
-    throw new Error('SOXANH_EXTENSION_BUNDLE không phải JSON: hãy dán nguyên chuỗi từ nút "Sao chép mã Extension"')
-  }
-  const url = String(b?.url ?? '').trim()
-  const key = String(b?.key ?? '').trim()
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\//.test(url) || !key) {
-    throw new Error('SOXANH_EXTENSION_BUNDLE thiếu url Supabase hoặc key')
-  }
-  return { url, key }
+// Thẻ định danh do GitHub ký, sống vài phút; workflow cần quyền id-token: write.
+export async function githubIdToken(env = process.env, fetchImpl = fetch) {
+  const url = env.ACTIONS_ID_TOKEN_REQUEST_URL
+  const bearer = env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  if (!url || !bearer) throw new Error('Không có thẻ định danh GitHub: bot chỉ chạy được trong GitHub Actions')
+  const res = await fetchImpl(`${url}&audience=${GITHUB_OIDC_AUDIENCE}`, {
+    headers: { authorization: `Bearer ${bearer}` },
+    signal: AbortSignal.timeout(30_000),
+  })
+  const value = res.ok ? (await res.json()).value : null
+  if (!value) throw new Error(`GitHub không cấp thẻ định danh (HTTP ${res.status})`)
+  return value
 }
 
 // Mặc định: LOOKBACK_DAYS ngày gần nhất tính đến hôm qua, để tự bù những ngày bị lỡ.
@@ -149,14 +148,15 @@ class UntrustedPageError extends Error {
 }
 
 // Lưu token và đồng bộ đều ghi đè theo dữ liệu Sapo nên gọi lại an toàn khi lỗi mạng / 5xx.
-export async function callEdge({ url, key }, body, { fetchImpl = fetch, retries = 2, waitMs = 5000 } = {}) {
+export async function callEdge({ url, getIdToken }, body, { fetchImpl = fetch, retries = 2, waitMs = 5000 } = {}) {
   for (let attempt = 0; ; attempt++) {
     let error
     let retryable = true
     try {
+      const idToken = await getIdToken()
       const res = await fetchImpl(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-extension-key': key },
+        headers: { 'content-type': 'application/json', 'x-github-oidc': idToken },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(150_000),
       })

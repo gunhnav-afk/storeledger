@@ -5,20 +5,13 @@ Workflow `.github/workflows/sapo-sync.yml` chạy 02:15 sáng **thứ Hai và th
 ## Cài một lần
 
 1. Nên tạo tài khoản nhân viên Sapo riêng, chỉ có quyền xem đơn hàng của quán.
-2. GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**:
-
-   | Tên | Giá trị |
-   |---|---|
-   | `SAPO_USERNAME` | Tài khoản Sapo |
-   | `SAPO_PASSWORD` | Mật khẩu Sapo |
-   | `SOXANH_EXTENSION_BUNDLE` | Chuỗi JSON từ Sổ Xanh → Doanh thu → Cấu hình & Extension → **Sao chép mã Extension** |
-
+2. Supabase → **Edge Functions → Secrets**: thêm `SAPO_USERNAME` và `SAPO_PASSWORD`. GitHub không giữ secret nào: mỗi lượt chạy, bot dùng thẻ định danh do GitHub ký (OIDC), Edge Function kiểm tra đúng repo / workflow / nhánh (`isAllowedGithubRun` trong `sapo-sync/lib.ts`) rồi mới cấp tài khoản.
 3. Đưa workflow lên nhánh `master` (GitHub chỉ chạy lịch trên nhánh mặc định).
 4. **Actions → Sapo token & sync → Run workflow** để chạy thử lần đầu.
 
 ## Lưu ý
 
 - Cần bù khoảng dài hơn: Run workflow và nhập từ ngày / đến ngày.
-- Bấm **Đổi mã Extension mới** trên Sổ Xanh thì phải cập nhật lại `SOXANH_EXTENSION_BUNDLE`.
+- Đổi mật khẩu Sapo thì chỉ cần sửa `SAPO_PASSWORD` trên Supabase.
 - Bot chỉ thử mật khẩu một lần mỗi lượt để không bị khoá tài khoản, và không vượt captcha/OTP. Nếu Sapo đòi, job báo đỏ; dùng Extension 1 chạm thay thế.
 - Repo công khai không có hoạt động 60 ngày thì GitHub tự tắt lịch; vào Actions bật lại.

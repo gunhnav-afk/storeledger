@@ -5,7 +5,7 @@ name: Sapo token & sync
 on:
   schedule:
     - cron: '15 19 * * 0,3' # 02:15 sáng thứ Hai và thứ Năm giờ Việt Nam
-  push: # Tạm thời: thử đăng nhập từ nhánh, không ghi vào Sổ Xanh
+  push: # Chạy thử ngay khi sửa bot trên nhánh này
     branches: [storeledger]
     paths: ['tools/sapo-token-bot/**', '.github/workflows/sapo-sync.yml']
   workflow_dispatch:
@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # xin thẻ định danh GitHub để gọi Edge Function, nên không cần secret nào trên GitHub
 
 concurrency:
   group: sapo-sync
@@ -42,10 +43,6 @@ jobs:
 
       - name: Refresh token and sync invoices
         env:
-          SAPO_USERNAME: ${{ secrets.SAPO_USERNAME }}
-          SAPO_PASSWORD: ${{ secrets.SAPO_PASSWORD }}
-          SOXANH_EXTENSION_BUNDLE: ${{ secrets.SOXANH_EXTENSION_BUNDLE }}
-          LOGIN_ONLY: ${{ github.event_name == 'push' }}
           FROM_DATE: ${{ inputs.from_date }}
           TO_DATE: ${{ inputs.to_date }}
         run: node tools/sapo-token-bot/run.mjs

@@ -1,14 +1,18 @@
 // Edge Function đồng bộ hoá đơn từ Sapo FnB (fnb.mysapo.vn/admin/orders.json) về Sổ Xanh (cửa hàng bundau).
-// Hỗ trợ 3 nguồn gọi hợp lệ:
+// Hỗ trợ 4 nguồn gọi hợp lệ:
 //   1. pg_cron hàng ngày lúc 03:00 sáng giờ VN (header x-cron-secret)
 //   2. Extension 1 chạm trên trình duyệt (header x-extension-key)
 //   3. Admin Sổ Xanh (Authorization Bearer JWT, kiểm tra is_admin())
+//   4. Bot GitHub Actions (header x-github-oidc, thẻ do GitHub ký; xem tools/sapo-token-bot)
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createSupabaseContext } from "@supabase/server";
 import { createClient } from "@supabase/supabase-js";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
   compareInvoicesByDate,
   decodeJwtExp,
+  GITHUB_OIDC_AUDIENCE,
+  isAllowedGithubRun,
   mapSapoOrdersToInvoices,
   splitDateRange,
   vnDayRangeUnix,
@@ -27,6 +31,8 @@ const STORE_CODE = "bundau";
 const PAGE_LIMIT = 100;
 const DB_CHUNK = 400;
 const MAX_RANGE_DAYS = 31;
+const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
+const githubKeys = createRemoteJWKSet(new URL(`${GITHUB_ISSUER}/.well-known/jwks`));
 
 type VaultConfig = {
   token: string;
@@ -37,6 +43,7 @@ type VaultConfig = {
 };
 
 type SyncBody =
+  | { action: "get_login" }
   | {
       action: "save_token";
       token: string;
@@ -65,6 +72,20 @@ function safeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function isGithubBot(token: string): Promise<boolean> {
+  try {
+    const { payload } = await jwtVerify(token, githubKeys, {
+      issuer: GITHUB_ISSUER,
+      audience: GITHUB_OIDC_AUDIENCE,
+      algorithms: ["RS256"],
+      requiredClaims: ["exp"],
+    });
+    return isAllowedGithubRun(payload);
+  } catch {
+    return false;
+  }
 }
 
 class SapoAuthError extends Error {
@@ -144,8 +165,9 @@ export default {
 
     const cronHeader = (req.headers.get("x-cron-secret") ?? "").trim();
     const extHeader = (req.headers.get("x-extension-key") ?? "").trim();
+    const githubHeader = (req.headers.get("x-github-oidc") ?? "").trim();
 
-    let callerRole: "cron" | "extension" | "manual" = "manual";
+    let callerRole: "cron" | "extension" | "manual" | "github" = "manual";
     let callerUserId: string | null = null;
 
     if (cronHeader) {
@@ -154,6 +176,9 @@ export default {
     } else if (extHeader) {
       if (!safeEqual(extHeader, vault.extension_key)) return fail("Sai mã kết nối Extension", 401);
       callerRole = "extension";
+    } else if (githubHeader) {
+      if (!(await isGithubBot(githubHeader))) return fail("Thẻ định danh GitHub không hợp lệ", 401);
+      callerRole = "github";
     } else {
       const { data: ctx, error: authErr } = await createSupabaseContext(req, { auth: "user" });
       if (authErr) return fail("Bạn cần đăng nhập", authErr.status ?? 401);
@@ -170,6 +195,15 @@ export default {
       body = (await req.json()) as SyncBody;
     } catch {
       body = { action: "sync" };
+    }
+
+    // --- 0. Cấp tài khoản Sapo cho bot GitHub Actions (duy nhất bot được đọc) ---
+    if (body.action === "get_login") {
+      if (callerRole !== "github") return fail("Không có quyền đọc tài khoản Sapo", 403);
+      const username = (Deno.env.get("SAPO_USERNAME") ?? "").trim();
+      const password = Deno.env.get("SAPO_PASSWORD") ?? "";
+      if (!username || !password) return fail("Thiếu SAPO_USERNAME / SAPO_PASSWORD trong Edge Function Secrets", 500);
+      return reply({ ok: true, username, password });
     }
 
     // --- 1. Lưu token mới từ Extension hoặc Admin ---
@@ -215,7 +249,8 @@ export default {
     const fromDate = (body.from_date ?? defaultDay).trim();
     const toDate = (body.to_date ?? fromDate).trim();
     const dryRun = Boolean(body.dry_run);
-    const triggerSource = callerRole === "cron" ? "cron" : (body.trigger_source ?? callerRole);
+    // Bot chạy theo lịch nên ghi nhật ký là "cron" (bảng sapo_sync_logs chỉ nhận cron / manual / extension).
+    const triggerSource = callerRole === "cron" || callerRole === "github" ? "cron" : (body.trigger_source ?? callerRole);
 
     let daysCount = 0;
     try {

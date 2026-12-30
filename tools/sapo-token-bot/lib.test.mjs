@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
-import { callEdge, isSapoUrl, isUsableToken, parseBundle, resolveChunks, safeUrl } from './lib.mjs'
+import { isAllowedGithubRun } from '../../supabase/functions/sapo-sync/lib.ts'
+import { callEdge, githubIdToken, isSapoUrl, isUsableToken, resolveChunks, safeUrl } from './lib.mjs'
 
 const jwt = (exp) => `e30.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.sig`
-const edge = { url: 'https://abc.supabase.co/functions/v1/sapo-sync', key: 'k' }
+const edge = { url: 'https://abc.supabase.co/functions/v1/sapo-sync', getIdToken: async () => 'id' }
 const res = (status, body) => new Response(JSON.stringify(body), { status })
 
 describe('sapo-token-bot', () => {
@@ -32,10 +33,23 @@ describe('sapo-token-bot', () => {
     expect(() => resolveChunks('2026-02-31', '2026-03-02')).toThrow()
   })
 
-  it('đọc mã kết nối và từ chối mã sai', () => {
-    expect(parseBundle(JSON.stringify(edge))).toEqual(edge)
-    expect(() => parseBundle('abc')).toThrow('không phải JSON')
-    expect(() => parseBundle('{"url":"https://evil.com/","key":"k"}')).toThrow()
+  it('chỉ nhận đúng repo, workflow, nhánh và sự kiện', () => {
+    const wf = 'gunhnav-afk/storeledger/.github/workflows/sapo-sync.yml'
+    const good = { repository_id: '1458548401', ref: 'refs/heads/master', workflow_ref: `${wf}@refs/heads/master`, event_name: 'schedule' }
+    expect(isAllowedGithubRun(good)).toBe(true)
+    expect(isAllowedGithubRun({ ...good, repository_id: '1' })).toBe(false)
+    expect(isAllowedGithubRun({ ...good, ref: 'refs/heads/x', workflow_ref: `${wf}@refs/heads/x` })).toBe(false)
+    expect(isAllowedGithubRun({ ...good, workflow_ref: 'gunhnav-afk/storeledger/.github/workflows/other.yml@refs/heads/master' })).toBe(false)
+    expect(isAllowedGithubRun({ ...good, event_name: 'pull_request_target' })).toBe(false)
+    expect(isAllowedGithubRun({})).toBe(false)
+  })
+
+  it('xin thẻ GitHub đúng audience, báo lỗi khi chạy ngoài Actions', async () => {
+    const f = vi.fn().mockResolvedValue(res(200, { value: 'id' }))
+    const env = { ACTIONS_ID_TOKEN_REQUEST_URL: 'https://gh/x?a=1', ACTIONS_ID_TOKEN_REQUEST_TOKEN: 't' }
+    await expect(githubIdToken(env, f)).resolves.toBe('id')
+    expect(f.mock.calls[0][0]).toBe('https://gh/x?a=1&audience=sapo-sync')
+    await expect(githubIdToken({}, f)).rejects.toThrow('GitHub Actions')
   })
 
   it('loại token hết hạn hoặc không phải JWT', () => {
@@ -49,8 +63,8 @@ describe('sapo-token-bot', () => {
     await expect(callEdge(edge, { action: 'sync' }, { fetchImpl: flaky, waitMs: 0 })).resolves.toEqual({ ok: true })
     expect(flaky).toHaveBeenCalledTimes(2)
 
-    const denied = vi.fn().mockResolvedValue(res(401, { error: 'Sai mã' }))
-    await expect(callEdge(edge, { action: 'sync' }, { fetchImpl: denied, waitMs: 0 })).rejects.toThrow('Sai mã')
+    const denied = vi.fn().mockResolvedValue(res(401, { error: 'Thẻ sai' }))
+    await expect(callEdge(edge, { action: 'sync' }, { fetchImpl: denied, waitMs: 0 })).rejects.toThrow('Thẻ sai')
     expect(denied).toHaveBeenCalledTimes(1)
   })
 })

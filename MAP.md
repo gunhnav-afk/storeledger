@@ -134,11 +134,11 @@ web-nhap-lieu/
 │   └── functions/              # Edge Functions chạy trên nền tảng Deno
 │       ├── admin-users/        # Quản lý tài khoản nhân viên
 │       ├── chat-assistant/     # Trợ lý AI phân tích số liệu bán hàng
-│       └── sapo-sync/          # Đồng bộ hoá đơn Sapo FnB -> revenue_invoices cho Bún đậu (03:00 cron / admin / extension)
+│       └── sapo-sync/          # Đồng bộ hoá đơn Sapo FnB -> revenue_invoices cho Bún đậu (03:00 cron / admin / extension / bot GitHub Actions)
 │
 ├── tools/                      # Công cụ bổ trợ vận hành
 │   ├── sapo-sync-extension/    # Chrome/Edge Extension 1 chạm lấy x-fnb-token từ Sapo FnB gửi về Sổ Xanh (chia sẻ cho nhiều máy)
-│   └── sapo-token-bot/         # Bot Playwright chạy trên GitHub Actions: tự đăng nhập Sapo, lấy x-fnb-token và đồng bộ bù (lib.mjs, run.mjs, test: lib.test.mjs, cách cài secrets: README.md)
+│   └── sapo-token-bot/         # Bot Playwright chạy trên GitHub Actions: tự đăng nhập Sapo, lấy x-fnb-token và đồng bộ bù (lib.mjs, run.mjs, test: lib.test.mjs, cách cài: README.md)
 │
 └── .github/                    # Tác vụ CI/CD tự động
     └── workflows/

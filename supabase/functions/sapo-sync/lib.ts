@@ -264,3 +264,20 @@ export function compareInvoicesByDate(
 
   return [...dates.values()]
 }
+
+// --- Thẻ định danh GitHub Actions (OIDC): chỉ nhận đúng repo + workflow + nhánh của bot lấy token ---
+export const GITHUB_OIDC_AUDIENCE = 'sapo-sync'
+const GITHUB_REPOSITORY_ID = '1458548401' // gunhnav-afk/storeledger; dùng ID để không bị giả bằng repo trùng tên
+const GITHUB_WORKFLOW = 'gunhnav-afk/storeledger/.github/workflows/sapo-sync.yml'
+const GITHUB_REFS = ['refs/heads/master', 'refs/heads/storeledger']
+const GITHUB_EVENTS = ['schedule', 'workflow_dispatch', 'push']
+
+export function isAllowedGithubRun(claims: Record<string, unknown>): boolean {
+  const ref = String(claims.ref ?? '')
+  return (
+    claims.repository_id === GITHUB_REPOSITORY_ID &&
+    GITHUB_REFS.includes(ref) &&
+    claims.workflow_ref === `${GITHUB_WORKFLOW}@${ref}` &&
+    GITHUB_EVENTS.includes(String(claims.event_name ?? ''))
+  )
+}
